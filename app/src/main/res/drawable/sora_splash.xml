@@ -1,5 +1,5 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="#000000" />
+    <item android:drawable="@color/sora_icon_background" />
     <item android:gravity="center">
         <bitmap android:src="@drawable/sora_logo" android:gravity="center" />
     </item>
