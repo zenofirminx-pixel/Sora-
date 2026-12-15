@@ -15,9 +15,9 @@ android {
         versionName = "1.0.0"
         buildConfigField("String", "API_BASE_URL", "\"https://sorachat-two.vercel.app/\"")
         // Fill these with the values from Sora's own Firebase Android project.
-        buildConfigField("String", "FIREBASE_API_KEY", "\"\"")
-        buildConfigField("String", "FIREBASE_APP_ID", "\"\"")
-        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"AIzaSyDvUEaiKycLli1mFDbDx9itCnc8dN3pm5s\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"1:919826283685:android:21555de494e851d7ce614c\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"sora-21d86\"")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
