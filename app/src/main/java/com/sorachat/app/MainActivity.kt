@@ -11,11 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
 import com.sorachat.app.auth.AuthRepository
 import com.sorachat.app.components.MarkdownText
 import com.sorachat.app.data.Preferences
@@ -79,24 +75,30 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
    var expanded by remember { mutableStateOf(false) }
    TextButton(onClick={expanded=true}){Text(language)}
    DropdownMenu(expanded,{expanded=false}) { listOf("Français","English","Español","Português","العربية","中文","Deutsch","Kiswahili","日本語","Русский").forEach { DropdownMenuItem(text={Text(it)},onClick={language=it;prefs.language=it;expanded=false}) } }
-   IconButton(onClick={auth.signOut();signedIn=false;messages=emptyList();conversationId=null}){Icon(Icons.Default.Logout,"Déconnexion")}
+   IconButton(onClick={auth.signOut();signedIn=false;messages=emptyList();conversationId=null}){Icon(painterResource(R.drawable.ic_sora_logout),"Déconnexion")}
   })},bottomBar={
    Column(Modifier.background(SoraCard).padding(10.dp)){
-    attachment?.let { Text("📎 ${it.first}  ·  ${(it.third.size/1024)} Ko",color=SoraMuted) }
+    attachment?.let { file ->
+     Row(verticalAlignment=Alignment.CenterVertically) {
+      Icon(painterResource(R.drawable.ic_sora_attach),contentDescription=null,modifier=Modifier.size(16.dp),tint=SoraBlue)
+      Spacer(Modifier.width(6.dp))
+      Text("${file.first}  ·  ${(file.third.size/1024)} Ko",color=SoraMuted)
+     }
+    }
     Row(verticalAlignment=Alignment.CenterVertically){
-     IconButton(onClick={picker.launch(arrayOf("image/jpeg","application/pdf","text/plain","application/vnd.openxmlformats-officedocument.wordprocessingml.document"))}){Icon(Icons.Default.AttachFile,"Joindre")}
+     IconButton(onClick={picker.launch(arrayOf("image/jpeg","application/pdf","text/plain","application/vnd.openxmlformats-officedocument.wordprocessingml.document"))}){Icon(painterResource(R.drawable.ic_sora_attach),"Joindre")}
      OutlinedTextField(draft,{draft=it},modifier=Modifier.weight(1f),placeholder={Text("Écrivez à Sora…")},maxLines=5)
      IconButton(enabled=draft.isNotBlank()&&!busy,onClick={
       val prompt=draft.trim(); draft=""; busy=true; error=""
       messages=messages+MessageDto(role="user",content=prompt)
       scope.launch { runCatching { val result=repo.send(prompt,conversationId,language,attachment); conversationId=result.conversationId; messages=messages+MessageDto(role="assistant",content=result.reply);attachment=null;refresh() }.onFailure { error=it.message?:"Erreur réseau" };busy=false }
-     }){Icon(Icons.Default.Send,"Envoyer",tint=SoraBlue)}
+     }){Icon(painterResource(R.drawable.ic_sora_send),"Envoyer")}
     }
    }
   }){ padding ->
    Row(Modifier.fillMaxSize().padding(padding)){
     Column(Modifier.width(116.dp).fillMaxHeight().background(SoraCard).padding(8.dp)){
-     Button(onClick={conversationId=null;messages=emptyList();attachment=null},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(4.dp)){Icon(Icons.Default.Add,null);Text("Nouveau",maxLines=1)}
+     Button(onClick={conversationId=null;messages=emptyList();attachment=null},modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(4.dp)){Icon(painterResource(R.drawable.ic_sora_add),null);Text("Nouveau",maxLines=1)}
      Text("Historique",color=SoraMuted,style=MaterialTheme.typography.labelMedium,modifier=Modifier.padding(vertical=8.dp))
      LazyColumn { items(history){ c -> TextButton(onClick={conversationId=c.id;scope.launch { runCatching { messages=repo.messages(c.id) }.onFailure{error=it.message?:"Erreur"} }},modifier=Modifier.fillMaxWidth()){Text(c.title?:"Conversation",maxLines=2)} } }
     }
