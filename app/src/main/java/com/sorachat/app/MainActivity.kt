@@ -1,12 +1,14 @@
 package com.sorachat.app
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +35,9 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Send
@@ -47,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -80,6 +87,7 @@ private val Muted = Color(0xFF929BA8)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         setContent { SoraApp() }
     }
@@ -95,20 +103,20 @@ private class SoraApi {
     private val base get() = BuildConfig.SORACHAT_API_BASE_URL.trimEnd('/')
 
     private suspend fun request(path: String, token: String, method: String = "GET", body: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
-        require(!base.contains("YOUR-SORACHAT")) { "Configurez SORACHAT_API_BASE_URL dans app/build.gradle.kts." }
+        require(!base.contains("YOUR-SORACHAT")) { "Configurez l’URL du serveur OpenAll dans app/build.gradle.kts." }
         val builder = Request.Builder().url("$base/api/sora$path").header("Authorization", "Bearer $token")
         if (body != null) builder.header("Content-Type", "application/json; charset=utf-8").method(method, body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
         else builder.method(method, null)
         client.newCall(builder.build()).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             val json = try { JSONObject(raw) } catch (_: Exception) { JSONObject() }
-            if (!response.isSuccessful) throw Exception(json.optString("error").ifBlank { "Erreur serveur (${response.code})." })
+            if (!response.isSuccessful) throw Exception(json.optString("error").replace("SoraChat", "OpenAll").ifBlank { "Erreur du serveur OpenAll (${response.code})." })
             json
         }
     }
 
     suspend fun health(): Boolean = withContext(Dispatchers.IO) {
-        require(!base.contains("YOUR-SORACHAT")) { "Configurez d'abord l'URL du serveur SoraChat." }
+        require(!base.contains("YOUR-SORACHAT")) { "Configurez d’abord l’URL du serveur OpenAll." }
         client.newCall(Request.Builder().url("$base/api/sora/health").build()).execute().use { it.isSuccessful }
     }
     suspend fun conversations(token: String): List<Conversation> {
@@ -118,6 +126,21 @@ private class SoraApi {
     suspend fun messages(token: String, id: String): List<SoraMessage> {
         val a = request("/conversations/$id/messages", token).optJSONArray("messages") ?: JSONArray()
         return (0 until a.length()).map { i -> a.getJSONObject(i).let { SoraMessage(it.optString("role"), it.optString("content")) } }
+    }
+    suspend fun createBranch(token: String, id: String): JSONObject =
+        request("/conversations/$id/branches", token, "POST", JSONObject())
+
+    suspend fun shareConversation(token: String, id: String): JSONObject =
+        request("/conversations/$id/share", token, "POST", JSONObject())
+
+    suspend fun setEphemeral(token: String, id: String, enabled: Boolean): JSONObject =
+        request("/conversations/$id/ephemeral", token, "POST", JSONObject().put("enabled", enabled))
+
+    suspend fun searchConversation(token: String, id: String, query: String): JSONObject =
+        request("/conversations/$id/search?q=" + java.net.URLEncoder.encode(query, "UTF-8"), token)
+
+    suspend fun deleteConversation(token: String, id: String) {
+        request("/conversations/$id", token, "DELETE")
     }
     suspend fun send(token: String, id: String?, text: String, history: List<SoraMessage>, attachment: AttachmentPayload?): Pair<String,String> {
         val body = JSONObject().put("message", text).put("language", "fr")
@@ -160,7 +183,7 @@ private fun AuthScreen(auth: FirebaseAuth, onDone: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Black).padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         SoraMark(94)
         Spacer(Modifier.height(18.dp))
-        Text("Sora Chat", color = White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text("Sora", color = White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Text("Votre assistant IA intelligent", color = Muted, fontSize = 14.sp)
         Spacer(Modifier.height(34.dp))
         if (register) Field(name, { name = it }, "Nom affiché")
@@ -184,10 +207,11 @@ private fun AuthScreen(auth: FirebaseAuth, onDone: () -> Unit) {
                 busy = false
             }
         }, enabled = !busy && email.isNotBlank() && password.length >= 6, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Blue)) {
-            if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = White) else Text(if (register) "Créer mon compte" else "Se connecter", fontWeight = FontWeight.SemiBold)
+            if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = White) else Text(if (register) "Créer mon compte OpenAll" else "Se connecter avec OpenAll", fontWeight = FontWeight.SemiBold)
         }
-        TextButton(onClick = { register = !register; error = "" }) { Text(if (register) "J'ai déjà un compte · Se connecter" else "Créer un compte", color = Cyan) }
-        Text("Connexion sécurisée avec Firebase", color = Muted, fontSize = 11.sp)
+        TextButton(onClick = { register = !register; error = "" }) { Text(if (register) "J'ai déjà un compte OpenAll · Se connecter" else "Créer un compte OpenAll", color = Cyan) }
+        Text("Connectez-vous avec votre compte OpenAll", color = Muted, fontSize = 11.sp)
+        Text("Sora est un service OpenAll", color = Muted, fontSize = 10.sp)
     }
 }
 
@@ -200,13 +224,12 @@ private fun Field(value: String, onValue: (String) -> Unit, hint: String, keyboa
 
 @Composable
 private fun SoraMark(size: Int) {
-    // Marque officielle en quatre pétales, recréée en vecteurs Compose pour rester nette.
-    Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.offset(y = (-size*0.22f).dp).size((size*0.34f).dp).background(White, CircleShape))
-        Box(Modifier.offset(x = (-size*0.22f).dp).size((size*0.34f).dp).background(White, CircleShape))
-        Box(Modifier.offset(x = (size*0.22f).dp).size((size*0.34f).dp).background(White, CircleShape))
-        Box(Modifier.offset(y = (size*0.22f).dp).size((size*0.34f).dp).background(White, CircleShape))
-    }
+    androidx.compose.foundation.Image(
+        painter = painterResource(id = R.drawable.sora_logo),
+        contentDescription = "Logo Sora",
+        modifier = Modifier.size(size.dp),
+        contentScale = ContentScale.Fit
+    )
 }
 
 @Composable
@@ -224,6 +247,7 @@ private fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
     var drawer by remember { mutableStateOf(false) }
     var subPage by remember { mutableStateOf("") }
     var darkMode by remember { mutableStateOf(true) }
+    var ephemeralEnabled by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val token = suspend { user.getIdToken(false).await().token ?: throw Exception("Session Firebase invalide.") }
@@ -240,8 +264,57 @@ private fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
 
     if (conversationId != null) {
         ChatScreen(chatTitle, messages, draft, { draft = it }, attachment, { attachment = null }, busy, error,
+            ephemeralEnabled = ephemeralEnabled,
             onBack = { conversationId = null; messages = emptyList(); error = ""; refresh() },
             onAttach = { picker.launch(arrayOf("image/*", "application/pdf", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")) },
+            onBranch = {
+                val current = conversationId
+                if (!current.isNullOrBlank()) scope.launch {
+                    try {
+                        val result = api.createBranch(token(), current)
+                        val branch = result.optJSONObject("conversation")
+                        val branchId = result.optString("conversationId").ifBlank { result.optString("id").ifBlank { branch?.optString("id").orEmpty() } }
+                        if (branchId.isBlank()) error = "Branche créée, mais le serveur n'a pas retourné son identifiant."
+                        else { conversationId = branchId; messages = api.messages(token(), branchId); chatTitle = result.optString("title", "Branche de $chatTitle"); refresh() }
+                    } catch (e: Exception) { error = e.message ?: "Impossible de créer la branche." }
+                }
+            },
+            onShare = {
+                val current = conversationId
+                if (!current.isNullOrBlank()) scope.launch {
+                    try {
+                        val result = api.shareConversation(token(), current)
+                        val url = result.optString("shareUrl").ifBlank { result.optString("url").ifBlank { result.optJSONObject("share")?.optString("url").orEmpty() } }
+                        if (url.isBlank()) error = "Le serveur OpenAll n'a pas retourné de lien de partage."
+                        else { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url), "Partager la conversation")) }
+                    } catch (e: Exception) { error = e.message ?: "Impossible de partager cette conversation." }
+                }
+            },
+            onEphemeral = { enabled ->
+                val current = conversationId
+                if (!current.isNullOrBlank()) scope.launch {
+                    try { api.setEphemeral(token(), current, enabled); ephemeralEnabled = enabled }
+                    catch (e: Exception) { error = e.message ?: "Impossible de modifier les messages éphémères." }
+                }
+            },
+            onSearch = { query ->
+                val current = conversationId
+                if (!current.isNullOrBlank()) scope.launch {
+                    try {
+                        val result = api.searchConversation(token(), current, query)
+                        val rows = result.optJSONArray("messages") ?: result.optJSONArray("results")
+                        val summary = if (rows != null) (0 until rows.length()).joinToString("\n\n") { i -> rows.optJSONObject(i)?.optString("content").orEmpty().ifBlank { rows.optJSONObject(i)?.toString().orEmpty() } }.ifBlank { "Aucun résultat." } else result.toString(2)
+                        error = "Résultats de recherche :\n$summary"
+                    } catch (e: Exception) { error = e.message ?: "Recherche impossible." }
+                }
+            },
+            onDelete = {
+                val current = conversationId
+                if (!current.isNullOrBlank()) scope.launch {
+                    try { api.deleteConversation(token(), current); conversationId = null; messages = emptyList(); ephemeralEnabled = false; error = "Conversation supprimée."; refresh() }
+                    catch (e: Exception) { error = e.message ?: "Impossible de supprimer la conversation." }
+                }
+            },
             onSend = {
                 val text = draft.trim(); if ((text.isNotEmpty() || attachment != null) && !busy) {
                     val file = attachment; val previous = messages
@@ -262,7 +335,7 @@ private fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
 
     if (subPage == "memory") {
         SimplePage("Ma mémoire", onBack = { subPage = "" }) {
-            Text("La mémoire personnelle synchronisée n'est pas encore exposée par le serveur SoraChat.", color = Muted, fontSize = 14.sp)
+            Text("La mémoire personnelle synchronisée n'est pas encore exposée par le serveur OpenAll.", color = Muted, fontSize = 14.sp)
             Text("Les conversations restent enregistrées dans votre compte Firebase. Cette page ne stocke pas de données personnelles supplémentaires.", color = White, fontSize = 13.sp)
         }
         return
@@ -271,7 +344,7 @@ private fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
     Column(Modifier.fillMaxSize().background(Black)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { drawer = !drawer }) { Icon(Icons.Default.Menu, null, tint = White) }
-            SoraMark(26); Spacer(Modifier.width(9.dp)); Text("Sora Chat", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            SoraMark(26); Spacer(Modifier.width(9.dp)); Text("Sora", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Spacer(Modifier.weight(1f)); Text("✦", color = Cyan, fontSize = 21.sp)
         }
         if (drawer) {
@@ -355,9 +428,36 @@ private fun ConversationRow(item: Conversation, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ChatScreen(title: String, messages: List<SoraMessage>, draft: String, onDraft: (String) -> Unit, attachment: AttachmentPayload?, onClearAttachment: () -> Unit, busy: Boolean, error: String, onBack: () -> Unit, onAttach: () -> Unit, onSend: () -> Unit) {
+private fun ChatScreen(title: String, messages: List<SoraMessage>, draft: String, onDraft: (String) -> Unit, attachment: AttachmentPayload?, onClearAttachment: () -> Unit, busy: Boolean, error: String, ephemeralEnabled: Boolean, onBack: () -> Unit, onAttach: () -> Unit, onBranch: () -> Unit, onShare: () -> Unit, onEphemeral: (Boolean) -> Unit, onSearch: (String) -> Unit, onDelete: () -> Unit, onSend: () -> Unit) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    var searchDialog by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var deleteDialog by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(Black)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = White) }; Text(title, color = White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1); Text("⋮", color = White, fontSize = 22.sp, modifier = Modifier.padding(horizontal = 10.dp)) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = White) }
+            Text(title, color = White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+            Box {
+                IconButton(onClick = { menuExpanded = true }) { Icon(Icons.Default.MoreVert, "Options de conversation", tint = White) }
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }, modifier = Modifier.background(Panel)) {
+                    DropdownMenuItem(text = { Text("Créer une branche du chat", color = White) }, onClick = { menuExpanded = false; onBranch() })
+                    DropdownMenuItem(text = { Text("Partager", color = White) }, leadingIcon = { Icon(Icons.Default.Share, null, tint = Cyan) }, onClick = { menuExpanded = false; onShare() })
+                    DropdownMenuItem(text = { Text(if (ephemeralEnabled) "Désactiver les messages éphémères" else "Activer les messages éphémères", color = White) }, onClick = { onEphemeral(!ephemeralEnabled); menuExpanded = false })
+                    DropdownMenuItem(text = { Text("Rechercher dans le chat", color = White) }, leadingIcon = { Icon(Icons.Default.Search, null, tint = Cyan) }, onClick = { menuExpanded = false; searchDialog = true })
+                    DropdownMenuItem(text = { Text("Supprimer le chat", color = Color(0xFFFF7777)) }, leadingIcon = { Icon(Icons.Default.DeleteOutline, null, tint = Color(0xFFFF7777)) }, onClick = { menuExpanded = false; deleteDialog = true })
+                }
+            }
+        }
+        if (searchDialog) AlertDialog(onDismissRequest = { searchDialog = false }, containerColor = Panel,
+            title = { Text("Rechercher dans le chat", color = White) },
+            text = { OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, singleLine = true, label = { Text("Rechercher", color = Muted) }) },
+            confirmButton = { TextButton(onClick = { if (searchQuery.isNotBlank()) { onSearch(searchQuery.trim()); searchDialog = false } }) { Text("Rechercher", color = Cyan) } },
+            dismissButton = { TextButton(onClick = { searchDialog = false }) { Text("Annuler", color = Muted) } })
+        if (deleteDialog) AlertDialog(onDismissRequest = { deleteDialog = false }, containerColor = Panel,
+            title = { Text("Supprimer cette conversation ?", color = White) },
+            text = { Text("Cette action sera exécutée sur votre compte OpenAll.", color = Muted) },
+            confirmButton = { TextButton(onClick = { deleteDialog = false; onDelete() }) { Text("Supprimer", color = Color(0xFFFF7777)) } },
+            dismissButton = { TextButton(onClick = { deleteDialog = false }) { Text("Annuler", color = Muted) } })
         if (messages.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { SoraMark(60); Spacer(Modifier.height(16.dp)); Text("Comment puis-je vous aider ?", color = White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold); Text("Posez une question ou joignez un fichier.", color = Muted, fontSize = 12.sp) } }
         else LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp), reverseLayout = false, verticalArrangement = Arrangement.spacedBy(13.dp)) {
             items(messages) { m ->

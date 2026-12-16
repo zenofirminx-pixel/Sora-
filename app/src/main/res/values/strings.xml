@@ -1,1 +1,3 @@
-<resources><string name="app_name">Sora Chat</string></resources>
+<resources>
+    <string name="app_name">Sora</string>
+</resources>

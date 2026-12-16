@@ -1,0 +1,15 @@
+<resources>
+    <style name="Theme.Sora" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#087BFF</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#030405</item>
+        <item name="android:navigationBarColor">#030405</item>
+        <item name="android:windowBackground">#030405</item>
+    </style>
+    <style name="Theme.Sora.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#030405</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/sora_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.Sora</item>
+    </style>
+</resources>

@@ -1,4 +1,4 @@
-name: Sora Chat Android
+name: Sora Android
 
 on:
   push:
@@ -40,5 +40,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SoraChat-debug-apk
+          name: Sora-debug-apk
           path: app/build/outputs/apk/debug/*.apk
