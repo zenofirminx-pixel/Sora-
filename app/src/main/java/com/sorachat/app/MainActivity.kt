@@ -16,6 +16,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -360,14 +362,16 @@ private fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
                 OutlinedButton(onClick = { auth.signOut(); drawer = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)) { Icon(Icons.Default.Logout, null); Spacer(Modifier.width(8.dp)); Text("Se déconnecter") }
             }
         }
-        when (tab) {
-            "Accueil" -> HomeScreen(user, conversations, loading, onNew = { conversationId = ""; chatTitle = "Nouvelle conversation"; messages = emptyList() }, onOpen = { c -> scope.launch { try { messages = api.messages(token(), c.id); conversationId = c.id; chatTitle = c.title } catch (e: Exception) { error = e.message ?: "Erreur" } } }, onHistory = { tab = "Historique" }, onError = { error = it })
-            "Historique" -> HistoryScreen(conversations, loading, onRefresh = { refresh() }, onOpen = { c -> scope.launch { try { messages = api.messages(token(), c.id); conversationId = c.id; chatTitle = c.title } catch (e: Exception) { error = e.message ?: "Erreur" } } }, onNew = { conversationId = ""; chatTitle = "Nouvelle conversation"; messages = emptyList() })
-            else -> SettingsScreen(user, darkMode, { darkMode = it }, onMemory = { subPage = "memory" }, onSignOut = { auth.signOut() })
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (tab) {
+                "Accueil" -> HomeScreen(user, conversations, loading, onNew = { conversationId = ""; chatTitle = "Nouvelle conversation"; messages = emptyList() }, onOpen = { c -> scope.launch { try { messages = api.messages(token(), c.id); conversationId = c.id; chatTitle = c.title } catch (e: Exception) { error = e.message ?: "Erreur" } } }, onHistory = { tab = "Historique" }, onError = { error = it })
+                "Historique" -> HistoryScreen(conversations, loading, onRefresh = { refresh() }, onOpen = { c -> scope.launch { try { messages = api.messages(token(), c.id); conversationId = c.id; chatTitle = c.title } catch (e: Exception) { error = e.message ?: "Erreur" } } }, onNew = { conversationId = ""; chatTitle = "Nouvelle conversation"; messages = emptyList() })
+                "Paramètres" -> SettingsScreen(user, darkMode, { darkMode = it }, onMemory = { subPage = "memory" }, onSignOut = { auth.signOut() })
+                else -> SettingsScreen(user, darkMode, { darkMode = it }, onMemory = { subPage = "memory" }, onSignOut = { auth.signOut() })
+            }
+            if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), fontSize = 11.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp, vertical = 5.dp))
         }
-        if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 5.dp))
-        Spacer(Modifier.weight(1f, fill = false))
-        BottomBar(tab) { tab = it }
+        BottomBar(tab) { drawer = false; tab = it }
     }
 }
 
@@ -482,7 +486,7 @@ private fun ChatScreen(title: String, messages: List<SoraMessage>, draft: String
 
 @Composable
 private fun SettingsScreen(user: FirebaseUser, dark: Boolean, onDark: (Boolean) -> Unit, onMemory: () -> Unit, onSignOut: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(12.dp)); Text("Paramètres", color = White, fontSize = 25.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(22.dp))
         Text("Compte", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(45.dp).background(Panel2, CircleShape), Alignment.Center) { Text((user.displayName ?: user.email ?: "S").take(1).uppercase(), color = White, fontSize = 18.sp) }; Spacer(Modifier.width(13.dp)); Column { Text(user.displayName ?: "Mon compte", color = White, fontWeight = FontWeight.SemiBold); Text(user.email ?: "", color = Muted, fontSize = 11.sp) } }
@@ -508,7 +512,7 @@ private fun SimplePage(title: String, onBack: () -> Unit, content: @Composable C
 
 @Composable
 private fun BottomBar(selected: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Color(0xFF070A0E)).padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+    Row(Modifier.fillMaxWidth().background(Color(0xFF070A0E)).padding(top = 9.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         listOf("Accueil" to Icons.Default.Home, "Historique" to Icons.Default.History, "Paramètres" to Icons.Default.Settings).forEach { (label, icon) ->
             Column(Modifier.weight(1f).clickable { onSelect(label) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(icon, null, tint = if (selected == label) Cyan else Muted); Text(label, color = if (selected == label) Cyan else Muted, fontSize = 10.sp) }
         }
