@@ -493,7 +493,11 @@ private fun SettingsScreen(user: FirebaseUser, dark: Boolean, onDark: (Boolean) 
         Spacer(Modifier.height(12.dp)); Text("Apparence", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         SettingRow("Thème sombre", "Toujours actif pour cette version") { Switch(checked = dark, onCheckedChange = onDark) }
         Spacer(Modifier.height(14.dp)); Text("Données", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        SettingRow("Ma mémoire", "Fonctionnalité non disponible sur le serveur actuel", onMemory)
+        SettingRow(
+            "Ma mémoire",
+            "Fonctionnalité non disponible sur le serveur actuel",
+            onClick = onMemory
+        )
         Spacer(Modifier.height(20.dp)); Text("À propos", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         SettingRow("Version", "1.0.0") {}
         Spacer(Modifier.height(22.dp)); OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)) { Icon(Icons.Default.Logout, null); Spacer(Modifier.width(8.dp)); Text("Se déconnecter") }
@@ -501,8 +505,28 @@ private fun SettingsScreen(user: FirebaseUser, dark: Boolean, onDark: (Boolean) 
 }
 
 @Composable
-private fun SettingRow(title: String, detail: String, trailing: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).clip(RoundedCornerShape(13.dp)).background(Panel).padding(13.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(title, color = White, fontSize = 13.sp, fontWeight = FontWeight.Medium); Text(detail, color = Muted, fontSize = 10.sp) }; trailing() }
+private fun SettingRow(
+    title: String,
+    detail: String,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable () -> Unit = {}
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 7.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(Panel)
+            .then(onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+            .padding(13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(detail, color = Muted, fontSize = 10.sp)
+        }
+        trailing()
+    }
 }
 
 @Composable
