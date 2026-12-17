@@ -178,10 +178,10 @@ private fun CodeBlock(code: String) {
 
 @Composable
 fun ThinkingIndicator() {
-    val infinite = androidx.compose.animation.rememberInfiniteTransition(label = "sora-thinking")
+    val infinite = androidx.compose.animation.core.rememberInfiniteTransition(label = "sora-thinking")
     val scale by infinite.animateFloat(initialValue = .78f, targetValue = 1.12f,
-        animationSpec = androidx.compose.animation.infiniteRepeatable(
-            animation = androidx.compose.animation.keyframes {
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.keyframes {
                 durationMillis = 1500
                 .78f at 0
                 1.12f at 450
@@ -189,11 +189,11 @@ fun ThinkingIndicator() {
                 .78f at 1500
             }), label = "scale")
     val rotation by infinite.animateFloat(0f, 360f,
-        animationSpec = androidx.compose.animation.infiniteRepeatable(
-            animation = androidx.compose.animation.tween(1500)), label = "rotation")
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(1500)), label = "rotation")
     val alpha by infinite.animateFloat(.35f, 1f,
-        animationSpec = androidx.compose.animation.infiniteRepeatable(
-            animation = androidx.compose.animation.tween(850), repeatMode = androidx.compose.animation.RepeatMode.Reverse), label = "pulse")
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(850), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "pulse")
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
         Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale; rotationZ = rotation }) { SoraMark(25) }
         Spacer(Modifier.width(8.dp))
