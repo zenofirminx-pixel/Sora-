@@ -82,7 +82,6 @@ import java.util.concurrent.TimeUnit
 import android.util.Base64
 
 @Composable
-@Composable
 fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
     var tab by remember { mutableStateOf("Accueil") }
     var conversationId by remember { mutableStateOf<String?>(null) }

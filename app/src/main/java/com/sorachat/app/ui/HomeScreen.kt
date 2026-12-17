@@ -102,5 +102,3 @@ fun HomeScreen(user: FirebaseUser, items: List<Conversation>, loading: Boolean, 
         if (items.isEmpty() && !loading) Text("Vos conversations apparaîtront ici.", color = Muted, fontSize = 12.sp)
     }
 }
-
-@Composable

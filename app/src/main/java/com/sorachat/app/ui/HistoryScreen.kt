@@ -89,5 +89,3 @@ fun HistoryScreen(items: List<Conversation>, loading: Boolean, onRefresh: () -> 
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { items(items, key = { it.id }) { ConversationRow(it) { onOpen(it) } } }
     }
 }
-
-@Composable
