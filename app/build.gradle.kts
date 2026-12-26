@@ -18,6 +18,14 @@ android {
         targetSdk = 35
         versionCode = 10000
         versionName = "1.0.0"
+        ndk {
+            abiFilters += listOf(
+                "armeabi-v7a",
+                "arm64-v8a",
+                "x86",
+                "x86_64"
+            )
+        }
         buildConfigField("String", "SORACHAT_API_BASE_URL", "\"${soraApiBaseUrl.trimEnd('/')}\"")
     }
     buildFeatures { compose = true; buildConfig = true }
@@ -29,6 +37,13 @@ android {
 }
 
 dependencies {
+    implementation("androidx.webkit:webkit:1.12.1")
+    // Markdown renderer
+    implementation("com.mikepenz:multiplatform-markdown-renderer:0.30.0")
+    implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.30.0")
+    implementation("com.mikepenz:multiplatform-markdown-renderer-coil2:0.30.0")
+    implementation("com.mikepenz:multiplatform-markdown-renderer-code:0.30.0")
+
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-splashscreen:1.0.1")
