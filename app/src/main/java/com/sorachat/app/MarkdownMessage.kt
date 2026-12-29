@@ -8,12 +8,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
-import com.mikepenz.markdown.m3.markdownColors
+import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeBlock
 import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeFence
-import com.mikepenz.markdown.highlights.Highlights
-import com.mikepenz.markdown.highlights.SyntaxThemes
+import dev.snipme.highlights.Highlights
+import dev.snipme.highlights.model.SyntaxThemes
 
 @Composable
 fun MarkdownMessage(
@@ -32,7 +32,7 @@ fun MarkdownMessage(
         content = content,
         imageTransformer = Coil2ImageTransformerImpl,
         modifier = modifier.fillMaxWidth(),
-        colors = markdownColors(
+        colors = markdownColor(
             text = Color(0xFFF7F9FC),
             linkText = Color(0xFF087BFF),
             codeText = Color(0xFF12A8FF),
@@ -44,16 +44,14 @@ fun MarkdownMessage(
                 MarkdownHighlightedCodeBlock(
                     content = it.content,
                     node = it.node,
-                    highlightsBuilder = highlightsBuilder,
-                    showHeader = true
+                    highlights = highlightsBuilder
                 )
             },
             codeFence = {
                 MarkdownHighlightedCodeFence(
                     content = it.content,
                     node = it.node,
-                    highlightsBuilder = highlightsBuilder,
-                    showHeader = true
+                    highlights = highlightsBuilder
                 )
             }
         )
