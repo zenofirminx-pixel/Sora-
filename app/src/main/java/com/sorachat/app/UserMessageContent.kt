@@ -1,0 +1,63 @@
+package com.sorachat.app
+
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val attachmentMarker = Regex("""\n\[(?:Attachment|Pièce jointe) ?: (.+)\]$""")
+
+@Composable
+fun UserMessageContent(message: SoraMessage) {
+    val file = message.attachment
+    val marker = attachmentMarker.find(message.content)
+    val name = file?.name ?: marker?.groupValues?.get(1)
+    var text = if (marker != null) message.content.removeRange(marker.range) else message.content
+    if (name != null && (text == "[$name]" || text == "Analyse le fichier joint.")) text = ""
+
+    val bitmap = remember(file) {
+        if (file?.type != "image") null else runCatching {
+            val bytes = Base64.decode(file.data, Base64.DEFAULT)
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+            var sample = 1
+            while (maxOf(options.outWidth, options.outHeight) / sample > 1024) sample *= 2
+            options.inJustDecodeBounds = false
+            options.inSampleSize = sample
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
+        }.getOrNull()
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = name,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Fit
+            )
+        } else if (name != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Description, null, tint = Color(0xFF55D6FF))
+                Spacer(Modifier.width(8.dp))
+                Text(name, color = Color.White, fontSize = 12.sp)
+            }
+        }
+        if (text.isNotBlank()) Text(text, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
+    }
+}

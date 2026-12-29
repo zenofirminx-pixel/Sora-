@@ -20,6 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
@@ -54,9 +57,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -95,7 +100,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-data class SoraMessage(val role: String, val content: String)
+data class SoraMessage(val role: String, val content: String, val attachment: AttachmentPayload? = null)
 data class Conversation(val id: String, val title: String, val updatedAt: String = "")
 data class AttachmentPayload(val name: String, val mimeType: String, val type: String, val data: String)
 
@@ -320,7 +325,7 @@ private fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
             onSend = {
                 val text = draft.trim(); if ((text.isNotEmpty() || attachment != null) && !busy) {
                     val file = attachment; val previous = messages
-                    messages = previous + SoraMessage("user", if (text.isBlank()) "[${file?.name}]" else text)
+                    messages = previous + SoraMessage("user", if (text.isBlank()) "[${file?.name}]" else text, file)
                     draft = ""; attachment = null; busy = true; error = ""
                     scope.launch {
                         try {
@@ -434,9 +439,19 @@ private fun ConversationRow(item: Conversation, onClick: () -> Unit) {
 @Composable
 private fun ChatScreen(title: String, messages: List<SoraMessage>, draft: String, onDraft: (String) -> Unit, attachment: AttachmentPayload?, onClearAttachment: () -> Unit, busy: Boolean, error: String, ephemeralEnabled: Boolean, onBack: () -> Unit, onAttach: () -> Unit, onBranch: () -> Unit, onShare: () -> Unit, onEphemeral: (Boolean) -> Unit, onSearch: (String) -> Unit, onDelete: () -> Unit, onSend: () -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
     var searchDialog by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var deleteDialog by remember { mutableStateOf(false) }
+    val messageListState = rememberLazyListState()
+
+    LaunchedEffect(messages.size, messages.lastOrNull()?.content?.length, busy) {
+        val lastIndex = messages.size + if (busy) 1 else 0
+        if (lastIndex > 0) {
+            messageListState.animateScrollToItem(lastIndex - 1)
+        }
+    }
+
     Column(Modifier.fillMaxSize().background(Black)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = White) }
@@ -463,12 +478,28 @@ private fun ChatScreen(title: String, messages: List<SoraMessage>, draft: String
             confirmButton = { TextButton(onClick = { deleteDialog = false; onDelete() }) { Text("Supprimer", color = Color(0xFFFF7777)) } },
             dismissButton = { TextButton(onClick = { deleteDialog = false }) { Text("Annuler", color = Muted) } })
         if (messages.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { SoraMark(60); Spacer(Modifier.height(16.dp)); Text("Comment puis-je vous aider ?", color = White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold); Text("Posez une question ou joignez un fichier.", color = Muted, fontSize = 12.sp) } }
-        else LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp), reverseLayout = false, verticalArrangement = Arrangement.spacedBy(13.dp)) {
-            items(messages) { m ->
+        else LazyColumn(state = messageListState, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp), reverseLayout = false, verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            itemsIndexed(
+                items = messages,
+                key = { index, message -> "$index-${message.role}" }
+            ) { _, m ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.role == "user") Arrangement.End else Arrangement.Start) {
                     Column(Modifier.widthIn(max = 310.dp).clip(RoundedCornerShape(17.dp)).background(if (m.role == "user") Color(0xFF102A49) else Panel).padding(13.dp)) {
                         if (m.role == "assistant") Row(verticalAlignment = Alignment.CenterVertically) { SoraMark(18); Spacer(Modifier.width(8.dp)); Text("Sora", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)) }
-                        Text(m.content, color = White, fontSize = 13.sp, lineHeight = 19.sp)
+                        if (m.role == "assistant") {
+                            AssistantMessageContent(content = m.content)
+                            TextButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(m.content))
+                                }
+                            ) {
+                                Icon(Icons.Default.ContentCopy, null, tint = Cyan)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Copier la réponse", color = Cyan, fontSize = 11.sp)
+                            }
+                        } else {
+                            UserMessageContent(m)
+                        }
                     }
                 }
             }
