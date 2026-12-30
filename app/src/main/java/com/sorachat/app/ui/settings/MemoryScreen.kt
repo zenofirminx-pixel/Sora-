@@ -6,12 +6,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.unit.sp
 import com.sorachat.app.ui.components.SimplePage
 import com.sorachat.app.ui.theme.Muted
-import com.sorachat.app.ui.theme.White
+import com.sorachat.app.ui.theme.TextPrimary
+import androidx.compose.ui.res.stringResource
+import com.sorachat.app.R
 
 @Composable
 fun MemoryScreen(onBack: () -> Unit) {
-    SimplePage("Ma mémoire", onBack = onBack) {
-            Text("La mémoire personnelle synchronisée n'est pas encore exposée par le serveur OpenAll.", color = Muted, fontSize = 14.sp)
-            Text("Les conversations restent enregistrées dans votre compte Firebase. Cette page ne stocke pas de données personnelles supplémentaires.", color = White, fontSize = 13.sp)
+    SimplePage(stringResource(R.string.my_memory), onBack = onBack) {
+            Text(stringResource(R.string.memory_info), color = Muted, fontSize = 14.sp)
+            Text(stringResource(R.string.memory_info2), color = TextPrimary, fontSize = 13.sp)
     }
 }

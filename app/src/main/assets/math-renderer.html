@@ -11,7 +11,7 @@ html, body {
     margin: 0;
     padding: 0;
     background: transparent;
-    color: #F7F9FC;
+    color: var(--fg, #F7F9FC);
     font-family: sans-serif;
     font-size: 14px;
 }
@@ -22,7 +22,7 @@ html, body {
 }
 
 .katex {
-    color: #F7F9FC;
+    color: var(--fg, #F7F9FC);
     font-size: 1.05em;
 }
 
@@ -43,7 +43,8 @@ html, body {
 <div id="math"></div>
 
 <script>
-function renderMath(text) {
+function renderMath(text, color) {
+    if (color) document.documentElement.style.setProperty("--fg", color);
     const target = document.getElementById("math");
 
     target.textContent = text;

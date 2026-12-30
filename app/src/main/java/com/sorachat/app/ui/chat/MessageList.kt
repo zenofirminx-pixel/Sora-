@@ -15,25 +15,28 @@ import androidx.compose.ui.unit.sp
 import com.sorachat.app.model.SoraMessage
 import com.sorachat.app.ui.components.SoraMark
 import com.sorachat.app.ui.theme.Muted
-import com.sorachat.app.ui.theme.White
+import com.sorachat.app.ui.theme.TextPrimary
+import androidx.compose.ui.res.stringResource
+import com.sorachat.app.R
+import com.sorachat.app.model.GenerationStep
 
 @Composable
-fun MessageList(messages: List<SoraMessage>, busy: Boolean, modifier: Modifier = Modifier) {
+fun MessageList(messages: List<SoraMessage>, busy: Boolean, step: GenerationStep, modifier: Modifier = Modifier) {
     val messageListState = rememberLazyListState()
 
-    LaunchedEffect(messages.size, messages.lastOrNull()?.content?.length, busy) {
+    LaunchedEffect(messages.size, messages.lastOrNull()?.content?.length, busy, step) {
         val lastIndex = messages.size + if (busy) 1 else 0
         if (lastIndex > 0) {
             messageListState.animateScrollToItem(lastIndex - 1)
         }
     }
 
-    if (messages.isEmpty()) Box(modifier, Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { SoraMark(60); Spacer(Modifier.height(16.dp)); Text("Comment puis-je vous aider ?", color = White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold); Text("Posez une question ou joignez un fichier.", color = Muted, fontSize = 12.sp) } }
+    if (messages.isEmpty()) Box(modifier, Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { SoraMark(60); Spacer(Modifier.height(16.dp)); Text(stringResource(R.string.how_can_i_help), color = TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.SemiBold); Text(stringResource(R.string.ask_or_attach), color = Muted, fontSize = 12.sp) } }
     else LazyColumn(state = messageListState, modifier = modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         itemsIndexed(
             items = messages,
             key = { index, message -> "$index-${message.role}" }
         ) { _, m -> MessageBubble(m) }
-        if (busy) item { ThinkingIndicator() }
+        if (busy) item { GenerationSteps(step, messages.lastOrNull()?.attachment != null) }
     }
 }

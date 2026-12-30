@@ -16,12 +16,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sorachat.app.ui.theme.Cyan
 import com.sorachat.app.ui.theme.Muted
+import androidx.compose.ui.res.stringResource
+import com.sorachat.app.R
+import com.sorachat.app.ui.theme.BarColor
 
 @Composable
 fun BottomBar(selected: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Color(0xFF070A0E)).padding(top = 9.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        listOf("Accueil" to Icons.Default.Home, "Historique" to Icons.Default.History, "Paramètres" to Icons.Default.Settings).forEach { (label, icon) ->
-            Column(Modifier.weight(1f).clickable { onSelect(label) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(icon, null, tint = if (selected == label) Cyan else Muted); Text(label, color = if (selected == label) Cyan else Muted, fontSize = 10.sp) }
+    Row(Modifier.fillMaxWidth().background(BarColor).padding(top = 9.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        listOf(Triple("home", R.string.home, Icons.Default.Home), Triple("history", R.string.history, Icons.Default.History), Triple("settings", R.string.settings, Icons.Default.Settings)).forEach { (id, labelRes, icon) ->
+            Column(Modifier.weight(1f).clickable { onSelect(id) }, horizontalAlignment = Alignment.CenterHorizontally) { Icon(icon, null, tint = if (selected == id) Cyan else Muted); Text(stringResource(labelRes), color = if (selected == id) Cyan else Muted, fontSize = 10.sp) }
         }
     }
 }

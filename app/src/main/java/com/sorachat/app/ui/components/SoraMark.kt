@@ -9,12 +9,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.sorachat.app.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun SoraMark(size: Int) {
     androidx.compose.foundation.Image(
         painter = painterResource(id = R.drawable.sora_logo),
-        contentDescription = "Logo Sora",
+        contentDescription = stringResource(R.string.logo),
         modifier = Modifier.size(size.dp),
         contentScale = ContentScale.Fit
     )

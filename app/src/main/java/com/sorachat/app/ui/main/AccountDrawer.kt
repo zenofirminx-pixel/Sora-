@@ -23,24 +23,26 @@ import com.google.firebase.auth.FirebaseUser
 import com.sorachat.app.ui.theme.Cyan
 import com.sorachat.app.ui.theme.Muted
 import com.sorachat.app.ui.theme.Panel
-import com.sorachat.app.ui.theme.White
+import com.sorachat.app.ui.theme.TextPrimary
+import androidx.compose.ui.res.stringResource
+import com.sorachat.app.R
 
 @Composable
 fun AccountDrawer(user: FirebaseUser, onTab: (String) -> Unit, onMemory: () -> Unit, onSignOut: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(18.dp)).background(Panel).padding(16.dp)) {
-            Text(user.displayName ?: "Mon compte", color = White, fontWeight = FontWeight.Bold)
+            Text(user.displayName ?: stringResource(R.string.my_account), color = TextPrimary, fontWeight = FontWeight.Bold)
             Text(user.email ?: "", color = Muted, fontSize = 11.sp)
             Spacer(Modifier.height(12.dp))
-            DrawerItem("Mon assistant", Icons.Default.SmartToy) { onTab("Accueil") }
-            DrawerItem("Historique", Icons.Default.History) { onTab("Historique") }
-            DrawerItem("Ma mémoire", Icons.Default.Star) { onMemory() }
-            DrawerItem("Paramètres", Icons.Default.Settings) { onTab("Paramètres") }
+            DrawerItem(stringResource(R.string.my_assistant), Icons.Default.SmartToy) { onTab("home") }
+            DrawerItem(stringResource(R.string.history), Icons.Default.History) { onTab("history") }
+            DrawerItem(stringResource(R.string.my_memory), Icons.Default.Star) { onMemory() }
+            DrawerItem(stringResource(R.string.settings), Icons.Default.Settings) { onTab("settings") }
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { onSignOut() }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)) { Icon(Icons.Default.Logout, null); Spacer(Modifier.width(8.dp)); Text("Se déconnecter") }
+            OutlinedButton(onClick = { onSignOut() }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)) { Icon(Icons.Default.Logout, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sign_out)) }
         }
 }
 
 @Composable
 fun DrawerItem(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, tint = Cyan); Spacer(Modifier.width(14.dp)); Text(label, color = White, fontSize = 13.sp) }
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, tint = Cyan); Spacer(Modifier.width(14.dp)); Text(label, color = TextPrimary, fontSize = 13.sp) }
 }

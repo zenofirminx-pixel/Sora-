@@ -12,15 +12,20 @@ import com.google.firebase.auth.FirebaseAuth
 import com.sorachat.app.data.SoraApi
 import com.sorachat.app.ui.auth.AuthScreen
 import com.sorachat.app.ui.main.MainShell
-import com.sorachat.app.ui.theme.Black
+import com.sorachat.app.ui.theme.Background
 import com.sorachat.app.ui.theme.Blue
 import com.sorachat.app.ui.theme.Panel
-import com.sorachat.app.ui.theme.White
+import com.sorachat.app.ui.theme.TextPrimary
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import com.sorachat.app.ui.theme.isDarkTheme
 
 @Composable
 fun SoraApp() {
     val auth = remember { FirebaseAuth.getInstance() }
-    val api = remember { SoraApi() }
+    val context = LocalContext.current
+    val api = remember { SoraApi(context.applicationContext) }
+    SystemBars()
     var user by remember { mutableStateOf(auth.currentUser) }
     var ready by remember { mutableStateOf(false) }
     DisposableEffect(auth) {
@@ -28,8 +33,10 @@ fun SoraApp() {
         auth.addAuthStateListener(listener)
         onDispose { auth.removeAuthStateListener(listener) }
     }
-    MaterialTheme(colorScheme = darkColorScheme(primary = Blue, background = Black, surface = Panel, onSurface = White)) {
-        if (!ready) Box(Modifier.fillMaxSize().background(Black), Alignment.Center) { CircularProgressIndicator(color = Blue) }
+    val colors = if (isDarkTheme) darkColorScheme(primary = Blue, onPrimary = Color.White, background = Background, onBackground = TextPrimary, surface = Panel, onSurface = TextPrimary)
+    else lightColorScheme(primary = Blue, onPrimary = Color.White, background = Background, onBackground = TextPrimary, surface = Panel, onSurface = TextPrimary)
+    MaterialTheme(colorScheme = colors) {
+        if (!ready) Box(Modifier.fillMaxSize().background(Background), Alignment.Center) { CircularProgressIndicator(color = Blue) }
         else if (user == null) AuthScreen(auth) { user = auth.currentUser }
         else MainShell(user!!, auth, api)
     }

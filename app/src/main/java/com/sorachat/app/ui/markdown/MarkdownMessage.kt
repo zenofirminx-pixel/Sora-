@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
@@ -14,6 +13,11 @@ import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeBlock
 import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeFence
 import dev.snipme.highlights.Highlights
 import dev.snipme.highlights.model.SyntaxThemes
+import com.sorachat.app.ui.theme.TextPrimary
+import com.sorachat.app.ui.theme.Blue
+import com.sorachat.app.ui.theme.Cyan
+import com.sorachat.app.ui.theme.Panel2
+import com.sorachat.app.ui.theme.isDarkTheme
 
 @Composable
 fun MarkdownMessage(
@@ -22,9 +26,10 @@ fun MarkdownMessage(
 ) {
     val uriHandler = LocalUriHandler.current
 
-    val highlightsBuilder = remember {
+    val dark = isDarkTheme
+    val highlightsBuilder = remember(dark) {
         Highlights.Builder().theme(
-            SyntaxThemes.atom(darkMode = true)
+            SyntaxThemes.atom(darkMode = dark)
         )
     }
 
@@ -33,10 +38,10 @@ fun MarkdownMessage(
         imageTransformer = Coil2ImageTransformerImpl,
         modifier = modifier.fillMaxWidth(),
         colors = markdownColor(
-            text = Color(0xFFF7F9FC),
-            linkText = Color(0xFF087BFF),
-            codeText = Color(0xFF12A8FF),
-            codeBackground = Color(0xFF121923)
+            text = TextPrimary,
+            linkText = Blue,
+            codeText = Cyan,
+            codeBackground = Panel2
         ),
         typography = soraMarkdownTypography(),
         components = markdownComponents(

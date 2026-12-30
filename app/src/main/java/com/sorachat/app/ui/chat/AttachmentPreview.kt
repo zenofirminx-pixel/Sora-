@@ -17,9 +17,11 @@ import com.sorachat.app.model.AttachmentPayload
 import com.sorachat.app.ui.theme.Cyan
 import com.sorachat.app.ui.theme.Muted
 import com.sorachat.app.ui.theme.Panel2
-import com.sorachat.app.ui.theme.White
+import com.sorachat.app.ui.theme.TextPrimary
+import androidx.compose.ui.res.stringResource
+import com.sorachat.app.R
 
 @Composable
 fun AttachmentPreview(attachment: AttachmentPayload, onClearAttachment: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp).clip(RoundedCornerShape(10.dp)).background(Panel2).padding(9.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Description, null, tint = Cyan); Text(attachment.name, color = White, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1); IconButton(onClick = onClearAttachment) { Icon(Icons.Default.DeleteOutline, null, tint = Muted) } }
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(10.dp)).background(Panel2).padding(9.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Description, null, tint = Cyan); Text(attachment.name, color = TextPrimary, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1); IconButton(onClick = onClearAttachment) { Icon(Icons.Default.DeleteOutline, stringResource(R.string.remove_file), tint = Muted) } }
 }

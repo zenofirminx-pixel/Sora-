@@ -25,16 +25,18 @@ import com.sorachat.app.ui.history.HistoryScreen
 import com.sorachat.app.ui.home.HomeScreen
 import com.sorachat.app.ui.settings.MemoryScreen
 import com.sorachat.app.ui.settings.SettingsScreen
-import com.sorachat.app.ui.theme.Black
+import com.sorachat.app.ui.theme.Background
 import com.sorachat.app.ui.theme.Cyan
-import com.sorachat.app.ui.theme.White
+import com.sorachat.app.ui.theme.TextPrimary
 import kotlinx.coroutines.launch
+import com.sorachat.app.ui.theme.isDarkTheme
+import com.sorachat.app.ui.theme.setDarkTheme
 
 @Composable
 fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
     val scope = rememberCoroutineScope()
-    val state = remember(user.uid) { SoraState(user, api, scope) }
     val context = LocalContext.current
+    val state = remember(user.uid) { SoraState(user, api, scope, context.applicationContext) }
     LaunchedEffect(user.uid) { state.refresh() }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -42,7 +44,7 @@ fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
     }
 
     if (state.conversationId != null) {
-        ChatScreen(state.chatTitle, state.messages, state.draft, { state.draft = it }, state.attachment, { state.attachment = null }, state.busy, state.error,
+        ChatScreen(state.chatTitle, state.messages, state.draft, { state.draft = it }, state.attachment, { state.attachment = null }, state.busy, state.step, state.error,
             ephemeralEnabled = state.ephemeralEnabled,
             onBack = { state.back() },
             onAttach = { picker.launch(arrayOf("image/*", "application/pdf", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")) },
@@ -60,10 +62,10 @@ fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
         return
     }
 
-    Column(Modifier.fillMaxSize().background(Black)) {
+    Column(Modifier.fillMaxSize().background(Background)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { state.drawer = !state.drawer }) { Icon(Icons.Default.Menu, null, tint = White) }
-            SoraMark(26); Spacer(Modifier.width(9.dp)); Text("Sora", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            IconButton(onClick = { state.drawer = !state.drawer }) { Icon(Icons.Default.Menu, null, tint = TextPrimary) }
+            SoraMark(26); Spacer(Modifier.width(9.dp)); Text("Sora", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Spacer(Modifier.weight(1f)); Text("✦", color = Cyan, fontSize = 21.sp)
         }
         if (state.drawer) {
@@ -76,9 +78,9 @@ fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (state.tab) {
-                "Accueil" -> HomeScreen(user, state.conversations, state.loading, onNew = { state.newChat() }, onOpen = { state.open(it) }, onHistory = { state.tab = "Historique" }, onError = { state.error = it })
-                "Historique" -> HistoryScreen(state.conversations, state.loading, onRefresh = { state.refresh() }, onOpen = { state.open(it) }, onNew = { state.newChat() })
-                else -> SettingsScreen(user, state.darkMode, { state.darkMode = it }, onMemory = { state.subPage = "memory" }, onSignOut = { auth.signOut() })
+                "home" -> HomeScreen(user, state.conversations, state.loading, onNew = { state.newChat() }, onOpen = { state.open(it) }, onHistory = { state.tab = "history" }, onError = { state.error = it })
+                "history" -> HistoryScreen(state.conversations, state.loading, onRefresh = { state.refresh() }, onOpen = { state.open(it) }, onNew = { state.newChat() })
+                else -> SettingsScreen(user, isDarkTheme, { setDarkTheme(context, it) }, onMemory = { state.subPage = "memory" }, onSignOut = { auth.signOut() })
             }
             if (state.error.isNotBlank()) Text(state.error, color = Color(0xFFFF7777), fontSize = 11.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp, vertical = 5.dp))
         }

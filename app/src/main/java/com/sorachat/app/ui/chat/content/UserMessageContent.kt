@@ -20,6 +20,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sorachat.app.model.SoraMessage
+import com.sorachat.app.ui.theme.Cyan
+import com.sorachat.app.ui.theme.TextPrimary
 
 private val attachmentMarker = Regex("""\n\[(?:Attachment|Pièce jointe) ?: (.+)\]$""")
 
@@ -29,7 +31,7 @@ fun UserMessageContent(message: SoraMessage) {
     val marker = attachmentMarker.find(message.content)
     val name = file?.name ?: marker?.groupValues?.get(1)
     var text = if (marker != null) message.content.removeRange(marker.range) else message.content
-    if (name != null && (text == "[$name]" || text == "Analyse le fichier joint.")) text = ""
+    if (name != null && (text == "[$name]" || text == "Analyse le fichier joint." || text == "Analyze the attached file.")) text = ""
 
     val bitmap = remember(file) {
         if (file?.type != "image") null else runCatching {
@@ -54,11 +56,11 @@ fun UserMessageContent(message: SoraMessage) {
             )
         } else if (name != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Description, null, tint = Color(0xFF55D6FF))
+                Icon(Icons.Default.Description, null, tint = Cyan)
                 Spacer(Modifier.width(8.dp))
-                Text(name, color = Color.White, fontSize = 12.sp)
+                Text(name, color = TextPrimary, fontSize = 12.sp)
             }
         }
-        if (text.isNotBlank()) Text(text, color = Color.White, fontSize = 13.sp, lineHeight = 19.sp)
+        if (text.isNotBlank()) Text(text, color = TextPrimary, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }

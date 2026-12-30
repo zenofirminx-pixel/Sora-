@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sorachat.app.ui.theme.Muted
 import com.sorachat.app.ui.theme.Panel
-import com.sorachat.app.ui.theme.White
+import com.sorachat.app.ui.theme.TextPrimary
 
 @Composable
 fun SettingRow(
@@ -34,7 +34,7 @@ fun SettingRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(title, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             Text(detail, color = Muted, fontSize = 10.sp)
         }
         trailing()

@@ -16,15 +16,17 @@ import com.sorachat.app.model.Conversation
 import com.sorachat.app.ui.theme.Blue
 import com.sorachat.app.ui.theme.Cyan
 import com.sorachat.app.ui.theme.Muted
-import com.sorachat.app.ui.theme.White
+import com.sorachat.app.ui.theme.TextPrimary
+import androidx.compose.ui.res.stringResource
+import com.sorachat.app.R
 
 @Composable
 fun HistoryScreen(items: List<Conversation>, loading: Boolean, onRefresh: () -> Unit, onOpen: (Conversation) -> Unit, onNew: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("Historique", color = White, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); IconButton(onClick = onNew) { Icon(Icons.Default.Add, null, tint = Cyan) } }
+        Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.history), color = TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); IconButton(onClick = onNew) { Icon(Icons.Default.Add, null, tint = Cyan) } }
         Spacer(Modifier.height(12.dp))
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Blue)
-        if (items.isEmpty()) Text("Aucune conversation pour le moment.", color = Muted, fontSize = 13.sp)
+        if (items.isEmpty()) Text(stringResource(R.string.no_conversation), color = Muted, fontSize = 13.sp)
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { items(items, key = { it.id }) { ConversationRow(it) { onOpen(it) } } }
     }
 }

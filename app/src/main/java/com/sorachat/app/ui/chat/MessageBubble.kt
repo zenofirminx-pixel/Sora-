@@ -22,12 +22,15 @@ import com.sorachat.app.ui.chat.content.UserMessageContent
 import com.sorachat.app.ui.components.SoraMark
 import com.sorachat.app.ui.theme.Cyan
 import com.sorachat.app.ui.theme.Panel
+import androidx.compose.ui.res.stringResource
+import com.sorachat.app.R
+import com.sorachat.app.ui.theme.UserBubble
 
 @Composable
 fun MessageBubble(m: SoraMessage) {
     val clipboard = LocalClipboardManager.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.role == "user") Arrangement.End else Arrangement.Start) {
-        Column(Modifier.widthIn(max = 310.dp).clip(RoundedCornerShape(17.dp)).background(if (m.role == "user") Color(0xFF102A49) else Panel).padding(13.dp)) {
+        Column(Modifier.widthIn(max = 310.dp).clip(RoundedCornerShape(17.dp)).background(if (m.role == "user") UserBubble else Panel).padding(13.dp)) {
             if (m.role == "assistant") Row(verticalAlignment = Alignment.CenterVertically) { SoraMark(18); Spacer(Modifier.width(8.dp)); Text("Sora", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)) }
             if (m.role == "assistant") {
                 AssistantMessageContent(content = m.content)
@@ -38,7 +41,7 @@ fun MessageBubble(m: SoraMessage) {
                 ) {
                     Icon(Icons.Default.ContentCopy, null, tint = Cyan)
                     Spacer(Modifier.width(6.dp))
-                    Text("Copier la réponse", color = Cyan, fontSize = 11.sp)
+                    Text(stringResource(R.string.copy_reply), color = Cyan, fontSize = 11.sp)
                 }
             } else {
                 UserMessageContent(m)

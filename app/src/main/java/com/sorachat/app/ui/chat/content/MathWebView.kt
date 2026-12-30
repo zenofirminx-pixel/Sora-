@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.json.JSONObject
+import com.sorachat.app.ui.theme.isDarkTheme
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -23,6 +24,8 @@ fun MathWebView(
     val context = LocalContext.current
     val density = LocalDensity.current
 
+    val textColor = if (isDarkTheme) "#F7F9FC" else "#14181F"
+    val latestColor by rememberUpdatedState(textColor)
     var height by remember { mutableIntStateOf(40) }
     var pageReady by remember { mutableStateOf(false) }
 
@@ -56,10 +59,10 @@ fun MathWebView(
                         url: String
                     ) {
                         pageReady = true
-                        view.tag = latestContent
+                        view.tag = latestContent + latestColor
 
                         view.evaluateJavascript(
-                            "renderMath(${JSONObject.quote(latestContent)});",
+                            "renderMath(${JSONObject.quote(latestContent)}, '$latestColor');",
                             null
                         )
                     }
@@ -69,11 +72,11 @@ fun MathWebView(
             }
         },
         update = { webView ->
-            if (pageReady && webView.tag != content) {
-                webView.tag = content
+            if (pageReady && webView.tag != content + textColor) {
+                webView.tag = content + textColor
 
                 webView.evaluateJavascript(
-                    "renderMath(${JSONObject.quote(content)});",
+                    "renderMath(${JSONObject.quote(content)}, '$textColor');",
                     null
                 )
             }
