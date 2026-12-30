@@ -1,4 +1,4 @@
-package com.sorachat.app
+package com.sorachat.app.ui.chat.content
 
 import android.annotation.SuppressLint
 import android.webkit.JavascriptInterface

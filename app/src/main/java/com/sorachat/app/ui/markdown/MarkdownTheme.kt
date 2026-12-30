@@ -1,6 +1,7 @@
-package com.sorachat.app
+package com.sorachat.app.ui.markdown
 
 import androidx.compose.ui.graphics.Color
+import com.sorachat.app.ui.theme.Muted
 
 object MarkdownTheme {
     val Background = Color(0xFF0D1118)

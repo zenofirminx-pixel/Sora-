@@ -1,9 +1,10 @@
-package com.sorachat.app
+package com.sorachat.app.ui.chat.content
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.sorachat.app.ui.markdown.MarkdownMessage
 
 private data class MessagePart(
     val content: String,

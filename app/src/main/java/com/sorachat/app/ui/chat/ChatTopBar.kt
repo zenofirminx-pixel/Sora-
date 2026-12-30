@@ -1,0 +1,41 @@
+package com.sorachat.app.ui.chat
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.sorachat.app.ui.theme.Cyan
+import com.sorachat.app.ui.theme.Panel
+import com.sorachat.app.ui.theme.White
+
+@Composable
+fun ChatTopBar(title: String, ephemeralEnabled: Boolean, onBack: () -> Unit, onBranch: () -> Unit, onShare: () -> Unit, onEphemeral: (Boolean) -> Unit, onSearch: () -> Unit, onDelete: () -> Unit) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = White) }
+        Text(title, color = White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+        Box {
+            IconButton(onClick = { menuExpanded = true }) { Icon(Icons.Default.MoreVert, "Options de conversation", tint = White) }
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }, modifier = Modifier.background(Panel)) {
+                DropdownMenuItem(text = { Text("Créer une branche du chat", color = White) }, onClick = { menuExpanded = false; onBranch() })
+                DropdownMenuItem(text = { Text("Partager", color = White) }, leadingIcon = { Icon(Icons.Default.Share, null, tint = Cyan) }, onClick = { menuExpanded = false; onShare() })
+                DropdownMenuItem(text = { Text(if (ephemeralEnabled) "Désactiver les messages éphémères" else "Activer les messages éphémères", color = White) }, onClick = { onEphemeral(!ephemeralEnabled); menuExpanded = false })
+                DropdownMenuItem(text = { Text("Rechercher dans le chat", color = White) }, leadingIcon = { Icon(Icons.Default.Search, null, tint = Cyan) }, onClick = { menuExpanded = false; onSearch() })
+                DropdownMenuItem(text = { Text("Supprimer le chat", color = Color(0xFFFF7777)) }, leadingIcon = { Icon(Icons.Default.DeleteOutline, null, tint = Color(0xFFFF7777)) }, onClick = { menuExpanded = false; onDelete() })
+            }
+        }
+    }
+}

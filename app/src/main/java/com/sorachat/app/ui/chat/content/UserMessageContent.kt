@@ -1,4 +1,4 @@
-package com.sorachat.app
+package com.sorachat.app.ui.chat.content
 
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sorachat.app.model.SoraMessage
 
 private val attachmentMarker = Regex("""\n\[(?:Attachment|Pièce jointe) ?: (.+)\]$""")
 

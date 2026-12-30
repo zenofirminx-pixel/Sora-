@@ -1,4 +1,4 @@
-package com.sorachat.app
+package com.sorachat.app.ui.markdown
 
 import android.content.Intent
 import android.net.Uri

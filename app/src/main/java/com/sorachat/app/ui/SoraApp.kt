@@ -1,0 +1,36 @@
+package com.sorachat.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.google.firebase.auth.FirebaseAuth
+import com.sorachat.app.data.SoraApi
+import com.sorachat.app.ui.auth.AuthScreen
+import com.sorachat.app.ui.main.MainShell
+import com.sorachat.app.ui.theme.Black
+import com.sorachat.app.ui.theme.Blue
+import com.sorachat.app.ui.theme.Panel
+import com.sorachat.app.ui.theme.White
+
+@Composable
+fun SoraApp() {
+    val auth = remember { FirebaseAuth.getInstance() }
+    val api = remember { SoraApi() }
+    var user by remember { mutableStateOf(auth.currentUser) }
+    var ready by remember { mutableStateOf(false) }
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { user = it.currentUser; ready = true }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+    MaterialTheme(colorScheme = darkColorScheme(primary = Blue, background = Black, surface = Panel, onSurface = White)) {
+        if (!ready) Box(Modifier.fillMaxSize().background(Black), Alignment.Center) { CircularProgressIndicator(color = Blue) }
+        else if (user == null) AuthScreen(auth) { user = auth.currentUser }
+        else MainShell(user!!, auth, api)
+    }
+}

@@ -1,4 +1,4 @@
-package com.sorachat.app
+package com.sorachat.app.ui.markdown
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
