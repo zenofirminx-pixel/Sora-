@@ -16,7 +16,7 @@ import com.sorachat.app.ui.theme.Background
 import com.sorachat.app.model.GenerationStep
 
 @Composable
-fun ChatScreen(title: String, messages: List<SoraMessage>, draft: String, onDraft: (String) -> Unit, attachment: AttachmentPayload?, onClearAttachment: () -> Unit, busy: Boolean, step: GenerationStep, error: String, ephemeralEnabled: Boolean, onBack: () -> Unit, onAttach: () -> Unit, onBranch: () -> Unit, onShare: () -> Unit, onEphemeral: (Boolean) -> Unit, onSearch: (String) -> Unit, onDelete: () -> Unit, onSend: () -> Unit) {
+fun ChatScreen(title: String, messages: List<SoraMessage>, draft: String, onDraft: (String) -> Unit, attachment: AttachmentPayload?, onClearAttachment: () -> Unit, busy: Boolean, step: GenerationStep, streaming: String, error: String, ephemeralEnabled: Boolean, onBack: () -> Unit, onAttach: () -> Unit, onBranch: () -> Unit, onShare: () -> Unit, onEphemeral: (Boolean) -> Unit, onSearch: (String) -> Unit, onDelete: () -> Unit, onSend: () -> Unit) {
     var searchDialog by remember { mutableStateOf(false) }
     var deleteDialog by remember { mutableStateOf(false) }
 
@@ -25,7 +25,7 @@ fun ChatScreen(title: String, messages: List<SoraMessage>, draft: String, onDraf
             onSearch = { searchDialog = true }, onDelete = { deleteDialog = true })
         if (searchDialog) SearchDialog(onDismiss = { searchDialog = false }, onSearch = onSearch)
         if (deleteDialog) DeleteDialog(onDismiss = { deleteDialog = false }, onDelete = onDelete)
-        MessageList(messages, busy, step, Modifier.weight(1f).fillMaxWidth())
+        MessageList(messages, busy, step, streaming, Modifier.weight(1f).fillMaxWidth())
         if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 15.dp))
         ChatInputBar(draft, onDraft, !busy && (draft.isNotBlank() || attachment != null), attachment, onClearAttachment, onAttach, onSend)
     }

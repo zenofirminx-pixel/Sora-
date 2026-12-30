@@ -17,8 +17,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import android.content.Context
-import okhttp3.Call
-import okhttp3.EventListener
 import okhttp3.Response
 import com.sorachat.app.model.GenerationStep
 import com.sorachat.app.R
@@ -28,20 +26,56 @@ class SoraApi(private val context: Context) {
         .connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
     private val base get() = BuildConfig.SORACHAT_API_BASE_URL.trimEnd('/')
 
-    private suspend fun request(path: String, token: String, method: String = "GET", body: JSONObject? = null, onStep: ((GenerationStep) -> Unit)? = null): JSONObject = withContext(Dispatchers.IO) {
+    private fun requestBuilder(path: String, token: String, method: String, body: JSONObject?): Request.Builder {
         require(!base.contains("YOUR-SORACHAT")) { context.getString(R.string.configure_url) }
         val builder = Request.Builder().url("$base/api/sora$path").header("Authorization", "Bearer $token")
         if (body != null) builder.header("Content-Type", "application/json; charset=utf-8").method(method, body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
         else builder.method(method, null)
-        val http = if (onStep == null) client else client.newBuilder().eventListener(object : EventListener() {
-            override fun requestBodyEnd(call: Call, byteCount: Long) = onStep(GenerationStep.THINKING)
-            override fun responseHeadersEnd(call: Call, response: Response) = onStep(GenerationStep.RECEIVING)
-        }).build()
-        http.newCall(builder.build()).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
-            val json = try { JSONObject(raw) } catch (_: Exception) { JSONObject() }
-            if (!response.isSuccessful) throw Exception(json.optString("error").replace("SoraChat", "OpenAll").ifBlank { context.getString(R.string.server_error, response.code) })
-            json
+        return builder
+    }
+
+    private fun parse(response: Response): JSONObject {
+        val raw = response.body?.string().orEmpty()
+        val json = try { JSONObject(raw) } catch (_: Exception) { JSONObject() }
+        if (!response.isSuccessful) throw Exception(json.optString("error").replace("SoraChat", "OpenAll").ifBlank { context.getString(R.string.server_error, response.code) })
+        return json
+    }
+
+    private suspend fun request(path: String, token: String, method: String = "GET", body: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
+        client.newCall(requestBuilder(path, token, method, body).build()).execute().use { parse(it) }
+    }
+
+    // Lit les événements du serveur (SSE) : étapes, morceaux de texte, puis fin ou erreur.
+    private suspend fun streamChat(token: String, body: JSONObject, onStep: (GenerationStep) -> Unit, onText: (String) -> Unit): JSONObject = withContext(Dispatchers.IO) {
+        val request = requestBuilder("/chat", token, "POST", body)
+            .header("Accept", "text/event-stream")
+            .header("X-Sora-Steps", "1")
+            .build()
+        client.newCall(request).execute().use { response ->
+            val source = response.body?.source()
+            val isStream = response.header("Content-Type").orEmpty().startsWith("text/event-stream")
+            if (!response.isSuccessful || !isStream || source == null) return@use parse(response)
+
+            val text = StringBuilder()
+            while (true) {
+                val line = source.readUtf8Line() ?: break
+                if (!line.startsWith("data: ")) continue
+                val event = JSONObject(line.substring(6))
+                if (event.has("error")) throw Exception(event.optString("error"))
+                if (event.optBoolean("done")) return@use event
+                when (event.optString("status")) {
+                    "reading_file" -> onStep(GenerationStep.READING_FILE)
+                    "history" -> onStep(GenerationStep.HISTORY)
+                    "thinking" -> onStep(GenerationStep.THINKING)
+                }
+                if (event.has("delta")) {
+                    onStep(GenerationStep.RECEIVING)
+                    text.append(event.getString("delta"))
+                    onText(text.toString())
+                }
+            }
+            // La connexion s'est fermée avant l'événement de fin.
+            throw Exception(context.getString(R.string.send_failed))
         }
     }
 
@@ -72,13 +106,13 @@ class SoraApi(private val context: Context) {
     suspend fun deleteConversation(token: String, id: String) {
         request("/conversations/$id", token, "DELETE")
     }
-    suspend fun send(token: String, id: String?, text: String, history: List<SoraMessage>, attachment: AttachmentPayload?, onStep: (GenerationStep) -> Unit): Pair<String,String> {
+    suspend fun send(token: String, id: String?, text: String, history: List<SoraMessage>, attachment: AttachmentPayload?, onStep: (GenerationStep) -> Unit, onText: (String) -> Unit): Pair<String,String> {
         val body = JSONObject().put("message", text).put("language", context.getString(R.string.language_code))
         if (!id.isNullOrBlank()) body.put("conversationId", id)
         val hist = JSONArray(); history.takeLast(20).forEach { hist.put(JSONObject().put("role", it.role).put("content", it.content)) }
         body.put("history", hist)
         if (attachment != null) body.put("attachment", JSONObject().put("name", attachment.name).put("mimeType", attachment.mimeType).put("type", attachment.type).put("data", attachment.data))
-        val result = request("/chat", token, "POST", body, onStep)
+        val result = streamChat(token, body, onStep, onText)
         return result.optString("conversationId") to result.optString("reply", context.getString(R.string.no_reply))
     }
 }

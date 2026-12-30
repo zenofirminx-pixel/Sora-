@@ -33,6 +33,7 @@ class SoraState(
     var conversations by mutableStateOf(listOf<Conversation>())
     var busy by mutableStateOf(false)
     var step by mutableStateOf(GenerationStep.SENDING)
+    var streaming by mutableStateOf("")
     var loading by mutableStateOf(false)
     var error by mutableStateOf("")
     var draft by mutableStateOf("")
@@ -127,14 +128,14 @@ class SoraState(
         val text = draft.trim(); if ((text.isNotEmpty() || attachment != null) && !busy) {
             val file = attachment; val previous = messages
             messages = previous + SoraMessage("user", if (text.isBlank()) "[${file?.name}]" else text, file)
-            draft = ""; attachment = null; busy = true; step = GenerationStep.SENDING; error = ""
+            draft = ""; attachment = null; busy = true; step = GenerationStep.SENDING; streaming = ""; error = ""
             scope.launch {
                 try {
-                    val (id, reply) = api.send(token(), conversationId, text.ifBlank { context.getString(R.string.analyze_attachment) }, previous, file) { step = it }
+                    val (id, reply) = api.send(token(), conversationId, text.ifBlank { context.getString(R.string.analyze_attachment) }, previous, file, { step = it }, { streaming = it })
                     conversationId = id
                     messages = messages + SoraMessage("assistant", reply)
                 } catch (e: Exception) { error = e.message ?: context.getString(R.string.send_failed); messages = messages.dropLast(1); draft = text; attachment = file }
-                busy = false
+                busy = false; streaming = ""
             }
         }
     }

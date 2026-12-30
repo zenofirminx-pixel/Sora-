@@ -21,9 +21,11 @@ import com.sorachat.app.ui.theme.TextPrimary
 @Composable
 fun GenerationSteps(current: GenerationStep, hasFile: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        GenerationStep.values().filter { it <= current }.forEach { step ->
+        GenerationStep.values().filter { it <= current && (hasFile || it != GenerationStep.READING_FILE) }.forEach { step ->
             val label = when (step) {
                 GenerationStep.SENDING -> if (hasFile) R.string.step_sending_file else R.string.step_sending
+                GenerationStep.READING_FILE -> R.string.step_reading_file
+                GenerationStep.HISTORY -> R.string.step_history
                 GenerationStep.THINKING -> R.string.step_thinking
                 GenerationStep.RECEIVING -> R.string.step_receiving
             }

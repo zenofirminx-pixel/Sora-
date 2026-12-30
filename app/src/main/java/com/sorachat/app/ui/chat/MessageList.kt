@@ -21,13 +21,13 @@ import com.sorachat.app.R
 import com.sorachat.app.model.GenerationStep
 
 @Composable
-fun MessageList(messages: List<SoraMessage>, busy: Boolean, step: GenerationStep, modifier: Modifier = Modifier) {
+fun MessageList(messages: List<SoraMessage>, busy: Boolean, step: GenerationStep, streaming: String, modifier: Modifier = Modifier) {
     val messageListState = rememberLazyListState()
 
-    LaunchedEffect(messages.size, messages.lastOrNull()?.content?.length, busy, step) {
-        val lastIndex = messages.size + if (busy) 1 else 0
-        if (lastIndex > 0) {
-            messageListState.animateScrollToItem(lastIndex - 1)
+    LaunchedEffect(messages.size, messages.lastOrNull()?.content?.length, busy, step, streaming.length) {
+        if (messages.isNotEmpty()) {
+            // Le dernier élément est un repère vide placé tout en bas.
+            messageListState.scrollToItem(messages.size + if (busy) 1 else 0)
         }
     }
 
@@ -37,6 +37,10 @@ fun MessageList(messages: List<SoraMessage>, busy: Boolean, step: GenerationStep
             items = messages,
             key = { index, message -> "$index-${message.role}" }
         ) { _, m -> MessageBubble(m) }
-        if (busy) item { GenerationSteps(step, messages.lastOrNull()?.attachment != null) }
+        if (busy) item {
+            if (streaming.isEmpty()) GenerationSteps(step, messages.lastOrNull()?.attachment != null)
+            else StreamingBubble(streaming)
+        }
+        item { Spacer(Modifier.height(1.dp)) }
     }
 }

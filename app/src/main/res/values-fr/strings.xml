@@ -57,6 +57,8 @@
     <string name="copy_reply">Copier la réponse</string>
     <string name="step_sending">Envoi de votre message</string>
     <string name="step_sending_file">Envoi de votre fichier</string>
+    <string name="step_reading_file">Lecture de votre fichier</string>
+    <string name="step_history">Chargement de la conversation</string>
     <string name="step_thinking">Sora réfléchit</string>
     <string name="step_receiving">Réception de la réponse</string>
     <string name="reply_hint">Message à Sora…</string>

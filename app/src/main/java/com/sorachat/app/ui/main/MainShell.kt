@@ -44,7 +44,7 @@ fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
     }
 
     if (state.conversationId != null) {
-        ChatScreen(state.chatTitle, state.messages, state.draft, { state.draft = it }, state.attachment, { state.attachment = null }, state.busy, state.step, state.error,
+        ChatScreen(state.chatTitle, state.messages, state.draft, { state.draft = it }, state.attachment, { state.attachment = null }, state.busy, state.step, state.streaming, state.error,
             ephemeralEnabled = state.ephemeralEnabled,
             onBack = { state.back() },
             onAttach = { picker.launch(arrayOf("image/*", "application/pdf", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")) },
