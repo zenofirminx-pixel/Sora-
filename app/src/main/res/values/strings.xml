@@ -94,4 +94,7 @@
     <string name="delete_failed">Could not delete the conversation.</string>
     <string name="analyze_attachment">Analyze the attached file.</string>
     <string name="send_failed">Could not send.</string>
+    <string name="code_label">Code</string>
+    <string name="copy_code">Copy</string>
+    <string name="code_copied">Copied</string>
 </resources>
