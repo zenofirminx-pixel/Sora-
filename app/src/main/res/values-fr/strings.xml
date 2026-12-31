@@ -94,4 +94,7 @@
     <string name="delete_failed">Impossible de supprimer la conversation.</string>
     <string name="analyze_attachment">Analyse le fichier joint.</string>
     <string name="send_failed">Envoi impossible.</string>
+    <string name="code_label">Code</string>
+    <string name="copy_code">Copier</string>
+    <string name="code_copied">Copié</string>
 </resources>

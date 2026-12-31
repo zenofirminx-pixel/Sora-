@@ -9,8 +9,8 @@ import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.compose.components.markdownComponents
-import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeBlock
-import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeFence
+import com.mikepenz.markdown.compose.elements.MarkdownCodeBlock
+import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
 import dev.snipme.highlights.Highlights
 import dev.snipme.highlights.model.SyntaxThemes
 import com.sorachat.app.ui.theme.TextPrimary
@@ -46,18 +46,14 @@ fun MarkdownMessage(
         typography = soraMarkdownTypography(),
         components = markdownComponents(
             codeBlock = {
-                MarkdownHighlightedCodeBlock(
-                    content = it.content,
-                    node = it.node,
-                    highlights = highlightsBuilder
-                )
+                MarkdownCodeBlock(it.content, it.node) { code, language ->
+                    CodeBlock(code, language, highlightsBuilder)
+                }
             },
             codeFence = {
-                MarkdownHighlightedCodeFence(
-                    content = it.content,
-                    node = it.node,
-                    highlights = highlightsBuilder
-                )
+                MarkdownCodeFence(it.content, it.node) { code, language ->
+                    CodeBlock(code, language, highlightsBuilder)
+                }
             }
         )
     )
