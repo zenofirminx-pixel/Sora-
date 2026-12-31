@@ -37,7 +37,7 @@ fun SettingsScreen(user: FirebaseUser, dark: Boolean, onDark: (Boolean) -> Unit,
             onClick = onMemory
         )
         Spacer(Modifier.height(20.dp)); Text(stringResource(R.string.about), color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        SettingRow(stringResource(R.string.version), "1.0.0") {}
+        SettingRow(stringResource(R.string.version), com.sorachat.app.BuildConfig.VERSION_NAME) {}
         Spacer(Modifier.height(22.dp)); OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)) { Icon(Icons.Default.Logout, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sign_out)) }
     }
 }

@@ -16,8 +16,8 @@ android {
         applicationId = "com.sorachat.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10000
-        versionName = "1.0.0"
+        versionCode = 10000 + (System.getenv("SORA_BUILD_NUMBER")?.toIntOrNull() ?: 1)
+        versionName = "1.0.${System.getenv("SORA_BUILD_NUMBER") ?: "1"}"
         ndk {
             abiFilters += listOf(
                 "armeabi-v7a",
@@ -58,4 +58,22 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-auth")
     debugImplementation("androidx.compose.ui:ui-tooling")
+}
+
+// La clé et le mot de passe viennent de l'environnement, jamais du dépôt.
+android {
+    signingConfigs {
+        create("release") {
+            System.getenv("SORA_KEYSTORE_FILE")?.let { storeFile = file(it) }
+            storePassword = System.getenv("SORA_KEYSTORE_PASSWORD")
+            keyAlias = "sora"
+            keyPassword = System.getenv("SORA_KEYSTORE_PASSWORD")
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
 }
