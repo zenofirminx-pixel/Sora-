@@ -11,11 +11,11 @@ val soraApiBaseUrl = (project.findProperty("SORACHAT_API_BASE_URL") as String?)
 
 android {
     namespace = "com.sorachat.app"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.sorachat.app"
-        minSdk = 26
-        targetSdk = 35
+        minSdk = 25
+        targetSdk = 36
         versionCode = 10000 + (System.getenv("SORA_BUILD_NUMBER")?.toIntOrNull() ?: 1)
         versionName = "1.0.${System.getenv("SORA_BUILD_NUMBER") ?: "1"}"
         ndk {
