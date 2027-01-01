@@ -3,6 +3,8 @@ package com.sorachat.app.ui.chat.content
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import com.sorachat.app.ui.theme.UserBubble
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -46,12 +48,12 @@ fun UserMessageContent(message: SoraMessage) {
         }.getOrNull()
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = if (bitmap != null) Alignment.End else Alignment.Start) {
         if (bitmap != null) {
             Image(
                 bitmap = bitmap,
                 contentDescription = name,
-                modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(12.dp)),
+                modifier = Modifier.widthIn(max = 260.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(16.dp)),
                 contentScale = ContentScale.Fit
             )
         } else if (name != null) {
@@ -61,6 +63,9 @@ fun UserMessageContent(message: SoraMessage) {
                 Text(name, color = TextPrimary, fontSize = 12.sp)
             }
         }
-        if (text.isNotBlank()) Text(text, color = TextPrimary, fontSize = 13.sp, lineHeight = 19.sp)
+        if (text.isNotBlank()) Text(
+            text, color = TextPrimary, fontSize = 13.sp, lineHeight = 19.sp,
+            modifier = if (bitmap != null) Modifier.clip(RoundedCornerShape(17.dp)).background(UserBubble).padding(13.dp) else Modifier
+        )
     }
 }

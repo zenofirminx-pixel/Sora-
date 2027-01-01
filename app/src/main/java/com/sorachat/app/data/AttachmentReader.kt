@@ -25,14 +25,14 @@ suspend fun readAttachment(context: Context, uri: Uri): AttachmentPayload = with
     if (mime.startsWith("image/")) {
         val bitmap = BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: throw Exception(context.getString(R.string.cannot_read_image))
         var scaled = bitmap
-        val maxSide = 1600
+        val maxSide = 1280
         if (bitmap.width > maxSide || bitmap.height > maxSide) {
             val ratio = minOf(maxSide.toFloat()/bitmap.width, maxSide.toFloat()/bitmap.height)
             scaled = Bitmap.createScaledBitmap(bitmap, (bitmap.width*ratio).toInt(), (bitmap.height*ratio).toInt(), true)
         }
         scaled = uprightOnWhite(scaled, raw)
         val out = ByteArrayOutputStream(); var quality = 88
-        do { out.reset(); scaled.compress(Bitmap.CompressFormat.JPEG, quality, out); quality -= 8 } while (out.size() > 2_500_000 && quality >= 48)
+        do { out.reset(); scaled.compress(Bitmap.CompressFormat.JPEG, quality, out); quality -= 8 } while (out.size() > 500_000 && quality >= 48)
         if (out.size() > 3*1024*1024) throw Exception(context.getString(R.string.image_too_big))
         val data = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
         AttachmentPayload(name.substringBeforeLast('.') + ".jpg", "image/jpeg", "image", data)

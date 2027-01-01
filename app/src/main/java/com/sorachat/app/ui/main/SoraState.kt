@@ -55,8 +55,18 @@ class SoraState(
 
     fun open(c: Conversation) {
         scope.launch {
-            try { messages = api.messages(token(), c.id); conversationId = c.id; chatTitle = c.title.ifBlank { context.getString(R.string.new_chat) } }
+            try { messages = api.messages(token(), c.id); loadImages(); conversationId = c.id; chatTitle = c.title.ifBlank { context.getString(R.string.new_chat) } }
             catch (e: Exception) { error = e.message ?: context.getString(R.string.error) }
+        }
+    }
+
+    // Les images arrivent après le texte, une par une.
+    private fun loadImages() {
+        val paths = messages.mapNotNull { it.imagePath }
+        scope.launch {
+            for (path in paths) runCatching { api.image(token(), path) }.onSuccess { image ->
+                messages = messages.map { if (it.imagePath == path) it.copy(attachment = image) else it }
+            }
         }
     }
 
@@ -79,7 +89,7 @@ class SoraState(
                 val branch = result.optJSONObject("conversation")
                 val branchId = result.optString("conversationId").ifBlank { result.optString("id").ifBlank { branch?.optString("id").orEmpty() } }
                 if (branchId.isBlank()) error = context.getString(R.string.branch_no_id)
-                else { conversationId = branchId; messages = api.messages(token(), branchId); chatTitle = result.optString("title", context.getString(R.string.branch_of, chatTitle)); refresh() }
+                else { conversationId = branchId; messages = api.messages(token(), branchId); loadImages(); chatTitle = result.optString("title", context.getString(R.string.branch_of, chatTitle)); refresh() }
             } catch (e: Exception) { error = e.message ?: context.getString(R.string.branch_failed) }
         }
     }

@@ -30,7 +30,8 @@ import com.sorachat.app.ui.theme.UserBubble
 fun MessageBubble(m: SoraMessage) {
     val clipboard = LocalClipboardManager.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.role == "user") Arrangement.End else Arrangement.Start) {
-        Column(Modifier.widthIn(max = 310.dp).clip(RoundedCornerShape(17.dp)).background(if (m.role == "user") UserBubble else Panel).padding(13.dp)) {
+        val isImage = m.role == "user" && m.attachment?.type == "image"
+        Column(Modifier.widthIn(max = 310.dp).clip(RoundedCornerShape(17.dp)).background(if (isImage) Color.Transparent else if (m.role == "user") UserBubble else Panel).padding(if (isImage) 0.dp else 13.dp)) {
             if (m.role == "assistant") Row(verticalAlignment = Alignment.CenterVertically) { SoraMark(18); Spacer(Modifier.width(8.dp)); Text("Sora", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)) }
             if (m.role == "assistant") {
                 AssistantMessageContent(content = m.content)

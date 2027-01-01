@@ -89,7 +89,14 @@ class SoraApi(private val context: Context) {
     }
     suspend fun messages(token: String, id: String): List<SoraMessage> {
         val a = request("/conversations/$id/messages", token).optJSONArray("messages") ?: JSONArray()
-        return (0 until a.length()).map { i -> a.getJSONObject(i).let { SoraMessage(it.optString("role"), it.optString("content")) } }
+        return (0 until a.length()).map { i -> a.getJSONObject(i).let { SoraMessage(
+            it.optString("role"), it.optString("content"),
+            imagePath = it.optString("imageId").takeIf { image -> image.isNotBlank() }?.let { image -> "/conversations/$id/images/$image" }
+        ) } }
+    }
+    suspend fun image(token: String, path: String): AttachmentPayload {
+        val json = request(path, token)
+        return AttachmentPayload("image.jpg", json.getString("mimeType"), "image", json.getString("data"))
     }
     suspend fun createBranch(token: String, id: String): JSONObject =
         request("/conversations/$id/branches", token, "POST", JSONObject())
