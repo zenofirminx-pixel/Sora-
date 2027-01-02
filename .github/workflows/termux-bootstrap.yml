@@ -24,35 +24,38 @@ jobs:
       - name: Configure package identity for Sora
         working-directory: termux-packages
         run: |
-          grep -n 'TERMUX_APP_PACKAGE' scripts/properties.sh
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path('scripts/properties.sh')
           s = p.read_text()
-          import re
           pattern = r'(?m)^\s*(?:export\s+)?TERMUX_APP_PACKAGE=.*$'
-          replacement = 'TERMUX_APP_PACKAGE="com.sorachat.app"'
-          s2, count = re.subn(pattern, replacement, s, count=1)
+          s2, count = re.subn(pattern, 'TERMUX_APP_PACKAGE="com.sorachat.app"', s, count=1)
           if count != 1:
               raise SystemExit('Could not safely locate TERMUX_APP_PACKAGE in scripts/properties.sh')
           p.write_text(s2)
           PY
           grep -n 'TERMUX_APP_PACKAGE' scripts/properties.sh
 
-      - name: Build custom-prefix bootstraps for ARM devices
+      - name: Build Sora bootstraps for ARM64 and ARM32
         working-directory: termux-packages
         run: |
           ./scripts/run-docker.sh ./scripts/build-bootstraps.sh \
             --architectures aarch64,arm \
-            --add git,openssh,curl,wget,clang,make,cmake,python,nodejs,nano,vim,zip,unzip
+            --add git,openssh,curl,wget,clang,make,cmake,ninja,python,nodejs,nano,vim,zsh,zsh-syntax-highlighting,zip,unzip
 
-      - name: Collect bootstrap archives
+      - name: Collect and verify real bootstrap archives
         run: |
           mkdir -p sora-termux-bootstrap
-          find termux-packages -type f \( -name 'bootstrap-aarch64.zip' -o -name 'bootstrap-arm.zip' \) -exec cp {} sora-termux-bootstrap/ \;
+          find termux-packages -type f \( \
+            -name 'bootstrap-aarch64.zip' -o \
+            -name 'bootstrap-arm.zip' \
+          \) -exec cp {} sora-termux-bootstrap/ \;
           test -s sora-termux-bootstrap/bootstrap-aarch64.zip
           test -s sora-termux-bootstrap/bootstrap-arm.zip
-          (cd sora-termux-bootstrap && sha256sum *.zip > SHA256SUMS)
+          (cd sora-termux-bootstrap && sha256sum bootstrap-aarch64.zip bootstrap-arm.zip > SHA256SUMS)
+          unzip -l sora-termux-bootstrap/bootstrap-aarch64.zip | grep -E 'bin/(zsh|apt|dpkg|git|clang|python|node|ninja)'
+          unzip -l sora-termux-bootstrap/bootstrap-arm.zip | grep -E 'bin/(zsh|apt|dpkg|git|clang|python|node|ninja)'
 
       - name: Upload Sora bootstrap archives
         uses: actions/upload-artifact@v4

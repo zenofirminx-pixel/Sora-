@@ -13,7 +13,7 @@ import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
 
-/** Keeps one interactive shell session alive while the terminal screen is reopened. */
+/** Keeps one interactive Sora Zsh session alive while the terminal screen is reopened. */
 object TerminalController {
     private var session: TerminalSession? = null
     var view: TerminalView? = null
@@ -21,51 +21,85 @@ object TerminalController {
 
     fun attach(terminal: TerminalView) {
         view = terminal
-        val current = session?.takeIf { it.isRunning }
-        if (current != null) {
-            terminal.attachSession(current)
+        session?.takeIf { it.isRunning }?.let {
+            terminal.attachSession(it)
             return
         }
+
         // Bootstrap extraction can be large; never perform it on the UI thread.
         Thread {
             val context = terminal.context.applicationContext
-            val ready = runCatching { TermuxRuntime.installFromAssets(context) }.getOrDefault(false)
+            val install = runCatching { TermuxRuntime.installFromAssets(context) }
             main.post {
                 if (view !== terminal) return@post
-                val created = create(context, ready || TermuxRuntime.isInstalled(context))
+                val created = if (install.getOrDefault(false)) {
+                    create(context)
+                } else {
+                    createFailure(context, install.exceptionOrNull()?.message
+                        ?: "Sora Linux bootstrap is missing from this APK.")
+                }
                 session = created
                 terminal.attachSession(created)
                 terminal.onScreenUpdated()
             }
-        }.apply { name = "Sora-Termux-bootstrap"; isDaemon = true; start() }
+        }.apply {
+            name = "Sora-Termux-bootstrap"
+            isDaemon = true
+            start()
+        }
     }
 
-    fun write(text: String) { session?.write(text) }
+    fun write(text: String) {
+        session?.write(text)
+    }
 
-    private fun create(context: Context, termuxReady: Boolean): TerminalSession {
-        val dir = if (termuxReady) TermuxRuntime.home(context) else workspace(context)
-        val shell = if (termuxReady) FileCompat.bash(context) else "/system/bin/sh"
-        val args = if (termuxReady) arrayOf("bash", "-l") else arrayOf("sh", "-i")
-        val env = if (termuxReady) TermuxRuntime.environment(context) else System.getenv().toMutableMap().apply {
-            put("HOME", dir.absolutePath)
-            put("TMPDIR", context.cacheDir.absolutePath)
+    private fun create(context: Context): TerminalSession {
+        val shell = TermuxRuntime.shell(context)
+        val work = TermuxRuntime.projectHome(context)
+        val env = TermuxRuntime.environment(context)
+        return TerminalSession(
+            shell.absolutePath,
+            work.absolutePath,
+            arrayOf("-l"),
+            env.map { "${it.key}=${it.value}" }.toTypedArray(),
+            2000,
+            SessionClient(context)
+        )
+    }
+
+    /**
+     * Display a visible hard failure instead of silently opening Android's /system/bin/sh
+     * and making it look like the promised Linux runtime is installed.
+     */
+    private fun createFailure(context: Context, reason: String): TerminalSession {
+        val safe = reason.replace("'", "'\\''").replace("\n", " ")
+        val env = System.getenv().toMutableMap().apply {
+            put("HOME", TermuxRuntime.home(context).absolutePath)
             put("TERM", "xterm-256color")
         }
-        return TerminalSession(shell, dir.absolutePath, args, env.map { "${it.key}=${it.value}" }.toTypedArray(), 2000, SessionClient(context))
+        return TerminalSession(
+            "/system/bin/sh",
+            TermuxRuntime.home(context).absolutePath,
+            arrayOf("sh", "-c", "printf '\\033[31mSORA LINUX RUNTIME NOT READY\\033[0m\\n%s\\n' '$safe'; exit 127"),
+            env.map { "${it.key}=${it.value}" }.toTypedArray(),
+            2000,
+            SessionClient(context)
+        )
     }
-}
-
-private object FileCompat {
-    fun bash(context: Context): String = java.io.File(TermuxRuntime.prefix(context), "bin/bash").absolutePath
 }
 
 private class SessionClient(private val context: Context) : TerminalSessionClient {
     private val clipboard get() = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+
     override fun onTextChanged(changedSession: TerminalSession) { TerminalController.view?.onScreenUpdated() }
     override fun onTitleChanged(changedSession: TerminalSession) {}
     override fun onSessionFinished(finishedSession: TerminalSession) { TerminalController.view?.onScreenUpdated() }
-    override fun onCopyTextToClipboard(session: TerminalSession, text: String?) { clipboard.setPrimaryClip(ClipData.newPlainText("terminal", text)) }
-    override fun onPasteTextFromClipboard(session: TerminalSession?) { clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.let { session?.write(it.toString()) } }
+    override fun onCopyTextToClipboard(session: TerminalSession, text: String?) {
+        clipboard.setPrimaryClip(ClipData.newPlainText("terminal", text))
+    }
+    override fun onPasteTextFromClipboard(session: TerminalSession?) {
+        clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.let { session?.write(it.toString()) }
+    }
     override fun onBell(session: TerminalSession) {}
     override fun onColorsChanged(session: TerminalSession) {}
     override fun onTerminalCursorStateChange(state: Boolean) {}
