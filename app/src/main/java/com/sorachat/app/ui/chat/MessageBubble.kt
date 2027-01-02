@@ -24,6 +24,7 @@ import com.sorachat.app.ui.theme.Cyan
 import com.sorachat.app.ui.theme.Panel
 import androidx.compose.ui.res.stringResource
 import com.sorachat.app.R
+import com.sorachat.app.terminal.CommandBlocks
 import com.sorachat.app.ui.theme.UserBubble
 
 @Composable
@@ -35,6 +36,7 @@ fun MessageBubble(m: SoraMessage) {
             if (m.role == "assistant") Row(verticalAlignment = Alignment.CenterVertically) { SoraMark(18); Spacer(Modifier.width(8.dp)); Text("Sora", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)) }
             if (m.role == "assistant") {
                 AssistantMessageContent(content = m.content)
+                CommandBlocks(m.content)
                 TextButton(
                     onClick = {
                         clipboard.setText(AnnotatedString(m.content))

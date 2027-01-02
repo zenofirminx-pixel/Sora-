@@ -36,8 +36,11 @@ fun SoraApp() {
     val colors = if (isDarkTheme) darkColorScheme(primary = Blue, onPrimary = Color.White, background = Background, onBackground = TextPrimary, surface = Panel, onSurface = TextPrimary)
     else lightColorScheme(primary = Blue, onPrimary = Color.White, background = Background, onBackground = TextPrimary, surface = Panel, onSurface = TextPrimary)
     MaterialTheme(colorScheme = colors) {
+      // Android 15+ dessine sous les barres et le clavier : on réserve la place.
+      Box(Modifier.fillMaxSize().background(Background).safeDrawingPadding()) {
         if (!ready) Box(Modifier.fillMaxSize().background(Background), Alignment.Center) { CircularProgressIndicator(color = Blue) }
         else if (user == null) AuthScreen(auth) { user = auth.currentUser }
         else MainShell(user!!, auth, api)
+      }
     }
 }

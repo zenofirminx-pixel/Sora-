@@ -22,9 +22,11 @@ import com.sorachat.app.ui.theme.Panel
 import com.sorachat.app.ui.theme.TextPrimary
 import androidx.compose.ui.res.stringResource
 import com.sorachat.app.R
+import com.sorachat.app.terminal.LocalOpenTerminal
 
 @Composable
 fun ChatTopBar(title: String, ephemeralEnabled: Boolean, onBack: () -> Unit, onBranch: () -> Unit, onShare: () -> Unit, onEphemeral: (Boolean) -> Unit, onSearch: () -> Unit, onDelete: () -> Unit) {
+    val openTerminal = LocalOpenTerminal.current
     var menuExpanded by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = TextPrimary) }
@@ -32,6 +34,7 @@ fun ChatTopBar(title: String, ephemeralEnabled: Boolean, onBack: () -> Unit, onB
         Box {
             IconButton(onClick = { menuExpanded = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.chat_options), tint = TextPrimary) }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }, modifier = Modifier.background(Panel)) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.terminal), color = TextPrimary) }, onClick = { menuExpanded = false; openTerminal() })
                 DropdownMenuItem(text = { Text(stringResource(R.string.branch), color = TextPrimary) }, onClick = { menuExpanded = false; onBranch() })
                 DropdownMenuItem(text = { Text(stringResource(R.string.share), color = TextPrimary) }, leadingIcon = { Icon(Icons.Default.Share, null, tint = Cyan) }, onClick = { menuExpanded = false; onShare() })
                 DropdownMenuItem(text = { Text(if (ephemeralEnabled) stringResource(R.string.ephemeral_off) else stringResource(R.string.ephemeral_on), color = TextPrimary) }, onClick = { onEphemeral(!ephemeralEnabled); menuExpanded = false })

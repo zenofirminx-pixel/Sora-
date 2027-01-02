@@ -38,6 +38,10 @@ android {
 
 dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
+    // Terminal Termux (affichage + pseudo-terminal)
+    implementation("com.termux.termux-app:terminal-view:0.118.0")
+    implementation("com.termux.termux-app:terminal-emulator:0.118.0")
+
     // Markdown renderer
     implementation("com.mikepenz:multiplatform-markdown-renderer:0.30.0")
     implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.30.0")

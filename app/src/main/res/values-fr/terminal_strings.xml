@@ -1,0 +1,11 @@
+<resources>
+    <string name="terminal">Terminal</string>
+    <string name="command_run">Exécuter la commande %1$d</string>
+    <string name="command_running">Commande %1$d en cours…</string>
+    <string name="command_confirm">Exécuter cette commande ?</string>
+    <string name="command_warning">Elle s\'exécute avec les droits de l\'application et peut lire ou effacer ses données. Vérifiez-la.</string>
+    <string name="command_execute">Exécuter</string>
+    <string name="command_send">Envoyer le résultat à Sora</string>
+    <string name="command_report">Résultat de la commande :</string>
+    <string name="command_timeout">arrêtée : délai dépassé</string>
+</resources>

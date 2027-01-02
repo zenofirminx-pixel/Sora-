@@ -42,6 +42,13 @@ class SoraState(
     var subPage by mutableStateOf("")
     var ephemeralEnabled by mutableStateOf(false)
 
+    // Change à chaque changement de conversation : une réponse en retard est alors ignorée.
+    private var epoch = 0
+    private fun leaveConversation() {
+        epoch++; busy = false; streaming = ""; error = ""
+        draft = ""; attachment = null; ephemeralEnabled = false
+    }
+
     private suspend fun token(): String =
         user.getIdToken(false).await().token ?: throw Exception(context.getString(R.string.bad_session))
 
@@ -50,12 +57,12 @@ class SoraState(
     }
 
     fun newChat() {
-        conversationId = ""; chatTitle = context.getString(R.string.new_chat); messages = emptyList()
+        leaveConversation(); conversationId = ""; chatTitle = context.getString(R.string.new_chat); messages = emptyList()
     }
 
     fun open(c: Conversation) {
         scope.launch {
-            try { messages = api.messages(token(), c.id); loadImages(); conversationId = c.id; chatTitle = c.title.ifBlank { context.getString(R.string.new_chat) } }
+            try { val loaded = api.messages(token(), c.id); leaveConversation(); messages = loaded; loadImages(); conversationId = c.id; chatTitle = c.title.ifBlank { context.getString(R.string.new_chat) } }
             catch (e: Exception) { error = e.message ?: context.getString(R.string.error) }
         }
     }
@@ -71,7 +78,7 @@ class SoraState(
     }
 
     fun back() {
-        conversationId = null; messages = emptyList(); error = ""; refresh()
+        leaveConversation(); conversationId = null; messages = emptyList(); refresh()
     }
 
     fun attach(context: Context, uri: Uri) {
@@ -89,7 +96,7 @@ class SoraState(
                 val branch = result.optJSONObject("conversation")
                 val branchId = result.optString("conversationId").ifBlank { result.optString("id").ifBlank { branch?.optString("id").orEmpty() } }
                 if (branchId.isBlank()) error = context.getString(R.string.branch_no_id)
-                else { conversationId = branchId; messages = api.messages(token(), branchId); loadImages(); chatTitle = result.optString("title", context.getString(R.string.branch_of, chatTitle)); refresh() }
+                else { leaveConversation(); conversationId = branchId; messages = api.messages(token(), branchId); loadImages(); chatTitle = result.optString("title", context.getString(R.string.branch_of, chatTitle)); refresh() }
             } catch (e: Exception) { error = e.message ?: context.getString(R.string.branch_failed) }
         }
     }
@@ -129,24 +136,35 @@ class SoraState(
     fun delete() {
         val current = conversationId
         if (!current.isNullOrBlank()) scope.launch {
-            try { api.deleteConversation(token(), current); conversationId = null; messages = emptyList(); ephemeralEnabled = false; error = context.getString(R.string.deleted); refresh() }
+            try { api.deleteConversation(token(), current); leaveConversation(); conversationId = null; messages = emptyList(); ephemeralEnabled = false; error = context.getString(R.string.deleted); refresh() }
             catch (e: Exception) { error = e.message ?: context.getString(R.string.delete_failed) }
         }
     }
 
-    fun send() {
-        val text = draft.trim(); if ((text.isNotEmpty() || attachment != null) && !busy) {
-            val file = attachment; val previous = messages
-            messages = previous + SoraMessage("user", if (text.isBlank()) "[${file?.name}]" else text, file)
-            draft = ""; attachment = null; busy = true; step = GenerationStep.SENDING; streaming = ""; error = ""
-            scope.launch {
-                try {
-                    val (id, reply) = api.send(token(), conversationId, text.ifBlank { context.getString(R.string.analyze_attachment) }, previous, file, { step = it }, { streaming = it })
-                    conversationId = id
-                    messages = messages + SoraMessage("assistant", reply)
-                } catch (e: Exception) { error = e.message ?: context.getString(R.string.send_failed); messages = messages.dropLast(1); draft = text; attachment = file }
-                busy = false; streaming = ""
+    /** [fromTerminal] envoie un résultat de commande sans toucher au brouillon. */
+    fun send(fromTerminal: String? = null) {
+        val text = (fromTerminal ?: draft).trim()
+        val file = if (fromTerminal == null) attachment else null
+        if ((text.isEmpty() && file == null) || busy) return
+        val previous = messages
+        val mine = epoch
+        val target = conversationId
+        messages = previous + SoraMessage("user", if (text.isBlank()) "[${file?.name}]" else text, file)
+        if (fromTerminal == null) { draft = ""; attachment = null }
+        busy = true; step = GenerationStep.SENDING; streaming = ""; error = ""
+        scope.launch {
+            try {
+                val (id, reply) = api.send(token(), target, text.ifBlank { context.getString(R.string.analyze_attachment) }, previous, file,
+                    { if (mine == epoch) step = it }, { if (mine == epoch) streaming = it })
+                if (mine == epoch) { conversationId = id; messages = messages + SoraMessage("assistant", reply) }
+            } catch (e: Exception) {
+                if (mine == epoch) {
+                    error = e.message ?: context.getString(R.string.send_failed)
+                    messages = previous
+                    if (fromTerminal == null) { draft = text; attachment = file }
+                }
             }
+            if (mine == epoch) { busy = false; streaming = "" }
         }
     }
 }

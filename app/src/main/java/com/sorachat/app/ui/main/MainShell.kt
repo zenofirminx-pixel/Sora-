@@ -1,6 +1,10 @@
 package com.sorachat.app.ui.main
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.sorachat.app.terminal.LocalOpenTerminal
+import com.sorachat.app.terminal.LocalSendToSora
+import com.sorachat.app.terminal.TerminalScreen
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -43,7 +47,25 @@ fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
         if (uri != null) state.attach(context, uri)
     }
 
+    BackHandler(enabled = state.subPage.isNotEmpty() || state.conversationId != null || state.drawer || state.tab != "home") {
+        when {
+            state.subPage.isNotEmpty() -> state.subPage = ""
+            state.conversationId != null -> state.back()
+            state.drawer -> state.drawer = false
+            else -> state.tab = "home"
+        }
+    }
+
+    if (state.subPage == "terminal") {
+        TerminalScreen(onBack = { state.subPage = "" })
+        return
+    }
+
     if (state.conversationId != null) {
+        CompositionLocalProvider(
+            LocalOpenTerminal provides { state.subPage = "terminal" },
+            LocalSendToSora provides { text: String -> state.send(text) }
+        ) {
         ChatScreen(state.chatTitle, state.messages, state.draft, { state.draft = it }, state.attachment, { state.attachment = null }, state.busy, state.step, state.streaming, state.error,
             ephemeralEnabled = state.ephemeralEnabled,
             onBack = { state.back() },
@@ -54,6 +76,7 @@ fun MainShell(user: FirebaseUser, auth: FirebaseAuth, api: SoraApi) {
             onSearch = { state.search(it) },
             onDelete = { state.delete() },
             onSend = { state.send() })
+        }
         return
     }
 

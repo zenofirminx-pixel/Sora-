@@ -1,0 +1,11 @@
+<resources>
+    <string name="terminal">Terminal</string>
+    <string name="command_run">Run command %1$d</string>
+    <string name="command_running">Command %1$d running…</string>
+    <string name="command_confirm">Run this command?</string>
+    <string name="command_warning">It runs with the app\'s permissions and can read or delete its data. Check it first.</string>
+    <string name="command_execute">Run</string>
+    <string name="command_send">Send result to Sora</string>
+    <string name="command_report">Command result:</string>
+    <string name="command_timeout">stopped: timeout</string>
+</resources>
