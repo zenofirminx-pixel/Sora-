@@ -17,25 +17,30 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sorachat.app.R
+import com.sorachat.app.data.MemoryStore
 import com.sorachat.app.ui.theme.Cyan
 import com.sorachat.app.ui.theme.Muted
 import com.sorachat.app.ui.theme.Panel
 import com.sorachat.app.ui.theme.TextPrimary
 import kotlinx.coroutines.launch
 
-private val shellBlock = Regex("```(?:bash|sh|shell)[ \\t]*\\r?\\n([\\s\\S]*?)```")
+private val shellBlock = Regex("```(bash|sh|shell|python|py|memoire)[ \\t]*\\r?\\n([\\s\\S]*?)```")
 
 /** Propose d'exécuter les blocs shell d'une réponse. Rien ne part sans confirmation. */
 @Composable
 fun CommandBlocks(content: String) {
-    val commands = remember(content) {
-        shellBlock.findAll(content).map { it.groupValues[1].trim() }.filter { it.isNotEmpty() }.toList()
+    val blocks = remember(content) {
+        shellBlock.findAll(content).map { it.groupValues[1] to it.groupValues[2].trim() }.filter { it.second.isNotEmpty() }.toList()
     }
-    commands.forEachIndexed { index, command -> CommandAction(index + 1, command) }
+    var number = 0
+    blocks.forEach { (language, code) ->
+        if (language == "memoire") MemoryAction(code)
+        else CommandAction(++number, code, language.startsWith("py"))
+    }
 }
 
 @Composable
-private fun CommandAction(number: Int, command: String) {
+private fun CommandAction(number: Int, command: String, python: Boolean) {
     val context = LocalContext.current
     val send = LocalSendToSora.current
     val scope = rememberCoroutineScope()
@@ -54,7 +59,7 @@ private fun CommandAction(number: Int, command: String) {
             Text(result, color = TextPrimary, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
                 modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()))
         }
-        TextButton(onClick = { send("$report\n```\n$ $command\n$result\n```") }) {
+        TextButton(onClick = { send("$report\n```text\n$command\n---\n$result\n```") }) {
             Text(stringResource(R.string.command_send), color = Cyan, fontSize = 12.sp)
         }
     }
@@ -74,13 +79,25 @@ private fun CommandAction(number: Int, command: String) {
                 confirm = false; running = true
                 scope.launch {
                     result = try {
-                        val r = runCommand(context.applicationContext, command)
-                        r.output + "\n[" + (r.exitCode?.let { "code $it" } ?: timeout) + "]"
-                    } catch (e: java.io.IOException) { e.message ?: failed }
+                        if (python) runPython(context.applicationContext, command).ifBlank { "OK" }
+                        else runCommand(context.applicationContext, command).let { r ->
+                            r.output + "\n[" + (r.exitCode?.let { "code $it" } ?: timeout) + "]"
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (e: Exception) { e.message ?: failed }
                     running = false
                 }
             }) { Text(stringResource(R.string.command_execute), color = Cyan) }
         },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel), color = Muted) } }
     )
+}
+
+@Composable
+private fun MemoryAction(note: String) {
+    val context = LocalContext.current
+    var saved by rememberSaveable(note) { mutableStateOf(false) }
+    TextButton(enabled = !saved, onClick = { MemoryStore.add(context, note); saved = true }) {
+        Text(stringResource(if (saved) R.string.memory_saved else R.string.memory_remember), color = Cyan, fontSize = 12.sp)
+    }
 }

@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.gms.google-services")
+    id("com.chaquo.python")
 }
 
 val soraApiBaseUrl = (project.findProperty("SORACHAT_API_BASE_URL") as String?)
@@ -79,5 +80,13 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
         }
+    }
+}
+
+// Python embarqué. 3.11 est la dernière version compatible avec les appareils 32 bits.
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+        pip { install("requests") }
     }
 }

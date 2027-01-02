@@ -11,18 +11,19 @@ data class CommandResult(val exitCode: Int?, val output: String)
 
 private const val MAX_OUTPUT = 8_000
 
-fun workspace(context: Context): File = File(context.filesDir, "workspace").apply { mkdirs() }
+fun workspace(context: Context): File = File(TermuxRuntime.home(context), "workspace").apply { mkdirs() }
 
-/** Lance une commande avec le shell Android. exitCode est null si le délai est dépassé. */
+/** Runs inside Sora's Termux Bash when installed; otherwise uses Android's shell as a safe fallback. */
 suspend fun runCommand(context: Context, command: String, timeoutMs: Long = 30_000): CommandResult =
     withContext(Dispatchers.IO) {
         val dir = workspace(context)
-        val builder = ProcessBuilder("/system/bin/sh", "-c", command).directory(dir).redirectErrorStream(true)
-        builder.environment()["HOME"] = dir.absolutePath
-        builder.environment()["TMPDIR"] = context.cacheDir.absolutePath
+        val shell = TermuxRuntime.shell(context)
+        val args = if (shell.name == "bash") arrayOf(shell.absolutePath, "-lc", command)
+                   else arrayOf(shell.absolutePath, "-c", command)
+        val builder = ProcessBuilder(*args).directory(dir).redirectErrorStream(true)
+        builder.environment().putAll(TermuxRuntime.environment(context))
         val process = builder.start()
         process.outputStream.close()
-
         val output = StringBuffer()
         val reader = thread(isDaemon = true) {
             runCatching {
@@ -31,12 +32,13 @@ suspend fun runCommand(context: Context, command: String, timeoutMs: Long = 30_0
                 while (true) {
                     val n = input.read(buffer)
                     if (n < 0) break
-                    output.append(buffer, 0, n)
-                    if (output.length > MAX_OUTPUT) output.delete(0, output.length - MAX_OUTPUT)
+                    synchronized(output) {
+                        output.append(buffer, 0, n)
+                        if (output.length > MAX_OUTPUT) output.delete(0, output.length - MAX_OUTPUT)
+                    }
                 }
             }
         }
-
         var code: Int? = null
         try {
             val end = System.currentTimeMillis() + timeoutMs

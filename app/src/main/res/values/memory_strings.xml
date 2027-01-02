@@ -1,0 +1,7 @@
+<resources>
+    <string name="memory_local">Saved on this phone and sent to Sora with each message. Do not put passwords or keys here.</string>
+    <string name="memory_save">Save</string>
+    <string name="memory_saved">Saved</string>
+    <string name="memory_remember">Remember this</string>
+    <string name="memory_context">Context from the app, not a question. My saved notes:\n%1$s\nTo suggest a new note, put it in a ```memoire block. To suggest code to run on my phone, use ```bash or ```python blocks.</string>
+</resources>

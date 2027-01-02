@@ -31,7 +31,7 @@
     <string name="dark_theme_detail">Use the dark appearance</string>
     <string name="data">Data</string>
     <string name="my_memory">My memory</string>
-    <string name="memory_unavailable">Not available on the current server</string>
+    <string name="memory_unavailable">Notes kept on this phone</string>
     <string name="about">About</string>
     <string name="version">Version</string>
     <string name="sign_out">Sign out</string>

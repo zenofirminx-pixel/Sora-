@@ -1,0 +1,7 @@
+<resources>
+    <string name="memory_local">Enregistrée sur ce téléphone et envoyée à Sora avec chaque message. N\'y mettez ni mot de passe ni clé.</string>
+    <string name="memory_save">Enregistrer</string>
+    <string name="memory_saved">Enregistré</string>
+    <string name="memory_remember">Retenir</string>
+    <string name="memory_context">Contexte fourni par l\'application, ce n\'est pas une question. Mes notes :\n%1$s\nPour proposer une nouvelle note, mets-la dans un bloc ```memoire. Pour proposer du code à exécuter sur mon téléphone, utilise des blocs ```bash ou ```python.</string>
+</resources>

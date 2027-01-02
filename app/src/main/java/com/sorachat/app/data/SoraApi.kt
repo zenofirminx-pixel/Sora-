@@ -116,7 +116,10 @@ class SoraApi(private val context: Context) {
     suspend fun send(token: String, id: String?, text: String, history: List<SoraMessage>, attachment: AttachmentPayload?, onStep: (GenerationStep) -> Unit, onText: (String) -> Unit): Pair<String,String> {
         val body = JSONObject().put("message", text).put("language", context.getString(R.string.language_code))
         if (!id.isNullOrBlank()) body.put("conversationId", id)
-        val hist = JSONArray(); history.takeLast(20).forEach { hist.put(JSONObject().put("role", it.role).put("content", it.content)) }
+        val hist = JSONArray()
+        val notes = MemoryStore.read(context)
+        if (notes.isNotBlank()) hist.put(JSONObject().put("role", "user").put("content", context.getString(R.string.memory_context, notes)))
+        history.takeLast(20).forEach { hist.put(JSONObject().put("role", it.role).put("content", it.content)) }
         body.put("history", hist)
         if (attachment != null) body.put("attachment", JSONObject().put("name", attachment.name).put("mimeType", attachment.mimeType).put("type", attachment.type).put("data", attachment.data))
         val result = streamChat(token, body, onStep, onText)

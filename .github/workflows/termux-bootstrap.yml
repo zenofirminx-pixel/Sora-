@@ -1,0 +1,63 @@
+name: Build Sora Termux bootstrap
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout Sora
+        uses: actions/checkout@v4
+
+      - name: Checkout Termux package build system
+        uses: actions/checkout@v4
+        with:
+          repository: termux/termux-packages
+          ref: master
+          path: termux-packages
+
+      - name: Configure package identity for Sora
+        working-directory: termux-packages
+        run: |
+          grep -n 'TERMUX_APP_PACKAGE' scripts/properties.sh
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('scripts/properties.sh')
+          s = p.read_text()
+          import re
+          pattern = r'(?m)^\s*(?:export\s+)?TERMUX_APP_PACKAGE=.*$'
+          replacement = 'TERMUX_APP_PACKAGE="com.sorachat.app"'
+          s2, count = re.subn(pattern, replacement, s, count=1)
+          if count != 1:
+              raise SystemExit('Could not safely locate TERMUX_APP_PACKAGE in scripts/properties.sh')
+          p.write_text(s2)
+          PY
+          grep -n 'TERMUX_APP_PACKAGE' scripts/properties.sh
+
+      - name: Build custom-prefix bootstraps for ARM devices
+        working-directory: termux-packages
+        run: |
+          ./scripts/run-docker.sh ./scripts/build-bootstraps.sh \
+            --architectures aarch64,arm \
+            --add git,openssh,curl,wget,clang,make,cmake,python,nodejs,nano,vim,zip,unzip
+
+      - name: Collect bootstrap archives
+        run: |
+          mkdir -p sora-termux-bootstrap
+          find termux-packages -type f \( -name 'bootstrap-aarch64.zip' -o -name 'bootstrap-arm.zip' \) -exec cp {} sora-termux-bootstrap/ \;
+          test -s sora-termux-bootstrap/bootstrap-aarch64.zip
+          test -s sora-termux-bootstrap/bootstrap-arm.zip
+          (cd sora-termux-bootstrap && sha256sum *.zip > SHA256SUMS)
+
+      - name: Upload Sora bootstrap archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: sora-termux-bootstrap
+          path: sora-termux-bootstrap/*
+          if-no-files-found: error
+          retention-days: 14
