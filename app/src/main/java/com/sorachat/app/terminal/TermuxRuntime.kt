@@ -140,12 +140,12 @@ object TermuxRuntime {
                 # Sora interactive shell configuration
                 setopt autocd
                 setopt hist_ignore_all_dups
-                HISTFILE="$HOME/.zsh_history"
+                HISTFILE="${'$'}HOME/.zsh_history"
                 HISTSIZE=5000
                 SAVEHIST=5000
 
-                if [[ -r "$PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
-                  source "$PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+                if [[ -r "${'$'}PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
+                  source "${'$'}PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
                 fi
 
                 # Cyan working directory; green dollar prompt.
